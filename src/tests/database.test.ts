@@ -255,6 +255,8 @@ describe("Database - initialization", () => {
 function getIndexDefinitions(schemaId: string, tableName: string) {
   const schema = Schema.list().get(schemaId);
   if (!schema) throw new Error("Schema not found");
+  if (!Object.hasOwn(schema.definition, tableName))
+    throw new Error("Table not found");
   return schema.definition[tableName].indexes;
 }
 
