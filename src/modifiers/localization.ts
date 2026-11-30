@@ -87,9 +87,10 @@ export class LocalizationModifier extends ContainerModifier {
     TableClass: Constructible,
     field: string,
   ): string | undefined {
-    const options = getMetadata(TableClass, ModifiersStaticMetadata).fields[
-      field
-    ]?.find(({ id }) => id === LocalizationModifier.name)?.modifier.options;
+    const { fields } = getMetadata(TableClass, ModifiersStaticMetadata);
+    const options = (
+      Object.hasOwn(fields, field) ? fields[field] : undefined
+    )?.find(({ id }) => id === LocalizationModifier.name)?.modifier.options;
     return options &&
       "fallbackLocale" in options &&
       isString(options.fallbackLocale)

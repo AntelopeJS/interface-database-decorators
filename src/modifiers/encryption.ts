@@ -30,8 +30,9 @@ type Options = {
 };
 type LockedType = [ciphertext: string, iv: string, authTag?: string];
 
-function date_encoder(this: any, key: string) {
-  const held: unknown = this[key];
+function date_encoder(this: unknown, key: string) {
+  const held: unknown =
+    isRecord(this) && Object.hasOwn(this, key) ? this[key] : undefined;
   return held instanceof Date
     ? {
         value: held.toUTCString(),

@@ -33,9 +33,7 @@ class GuardCodec<T> implements TestCodec<T> {
 
   readonly encode = (a: T) => a;
 
-  readonly decode = (
-    u: Parameters<FieldCodec["decode"]>[0],
-  ): DecodeResult<T> =>
+  readonly decode = (u: Parameters<FieldCodec["decode"]>[0]): DecodeResult<T> =>
     this.guard(u)
       ? { _tag: "Right", right: u }
       : {
