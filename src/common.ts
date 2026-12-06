@@ -109,17 +109,22 @@ export class DatumStaticMetadata {
     for (const [name, type] of Object.entries(parent.fields)) {
       copy.fields[name] = type;
     }
+    for (const name of parent.hiddenFromAi) {
+      copy.hiddenFromAi.add(name);
+    }
     copy.primary = parent.primary;
     copy.generator = parent.generator;
     return copy;
   }
 
   /**
-   * Copies 0.1.8 and 0.1.9 of the package store the metadata without
-   * `uniqueIndexes`, under the same key and class shape as this copy.
+   * Copies of the package before this one store the metadata without
+   * `uniqueIndexes` or `hiddenFromAi`, under the same key and class shape as
+   * this copy.
    */
   public static upgrade(stored: DatumStaticMetadata): DatumStaticMetadata {
-    return Object.hasOwn(stored, "uniqueIndexes")
+    return Object.hasOwn(stored, "uniqueIndexes") &&
+      Object.hasOwn(stored, "hiddenFromAi")
       ? stored
       : Object.assign(new DatumStaticMetadata(), stored);
   }
@@ -130,6 +135,10 @@ export class DatumStaticMetadata {
   public readonly crossInstanceIndexes = new Set<string>();
   public readonly uniqueIndexes = new Set<string>();
   public readonly fields: Record<string, FieldType> = {};
+  /**
+   * The names of the fields declared with `hiddenFromAi` in `@Field`.
+   */
+  public readonly hiddenFromAi = new Set<string>();
   public primary = "_id" as const;
   public generator?: DatumGenerator;
   /**
