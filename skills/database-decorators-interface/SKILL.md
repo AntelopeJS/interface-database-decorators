@@ -74,6 +74,8 @@ class Recipe extends Table {
   declare slug: string;
   @Field("string")
   declare tagline: string;
+  @Field("string", { hiddenFromAi: true })
+  declare internalNote: string;
 }
 
 const RecipeModel = BasicDataModel(Recipe); // table name taken from @RegisterTable

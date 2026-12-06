@@ -133,3 +133,24 @@ describe("Table - @Field decorator", () => {
     expect(metadata.indexes.email).to.deep.equal(["email"]);
   });
 });
+
+describe("Field - hiddenFromAi", () => {
+  it("reads the flag back from the metadata, per field and through a subclass", async () => {
+    class Row extends Table {
+      @Field(asFieldType(stringCodec), { hiddenFromAi: true })
+      secret!: string;
+
+      @Field(asFieldType(stringCodec))
+      visible!: string;
+    }
+    class SubRow extends Row {}
+
+    const metadata = getMetadata(Row, DatumStaticMetadata);
+
+    expect(metadata.hiddenFromAi.has("secret")).to.equal(true);
+    expect(metadata.hiddenFromAi.has("visible")).to.equal(false);
+    expect(
+      getMetadata(SubRow, DatumStaticMetadata).hiddenFromAi.has("secret"),
+    ).to.equal(true);
+  });
+});
