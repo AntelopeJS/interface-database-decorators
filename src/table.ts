@@ -226,12 +226,32 @@ export const Index = MakePropertyDecorator(
 );
 
 /**
+ * Options of the {@link Field} decorator.
+ */
+export interface FieldOptions {
+  /**
+   * Mark the field as hidden from AI: tools that expose the model to an AI
+   * read it from `DatumStaticMetadata.hiddenFromAi` and leave the field out.
+   * It never changes what the database stores or what queries return.
+   */
+  hiddenFromAi?: boolean;
+}
+
+/**
  * Database Table Field type decorator.
+ *
+ * @param type The field's type.
+ * @param options Options, such as `hiddenFromAi`.
  */
 export const Field = MakePropertyDecorator(
-  (target, propertyKey, type: FieldType) => {
+  (target, propertyKey, type: FieldType, options?: FieldOptions) => {
     const metadata = getMetadata(target.constructor, DatumStaticMetadata);
     fieldTypesByKey(metadata)[propertyKey] = type;
+    if (options?.hiddenFromAi) {
+      metadata.hiddenFromAi.add(String(propertyKey));
+    } else {
+      metadata.hiddenFromAi.delete(String(propertyKey));
+    }
   },
 );
 
