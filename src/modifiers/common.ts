@@ -284,6 +284,10 @@ export function fromDatabase<T extends Constructible>(
 ): InstanceType<T> {
   const row: unknown = rawObject;
   const shallowCopy = isObjectLike(row) ? { ...row } : {};
+  const metaTable = getMetadata(TableClass, ModifiersStaticMetadata);
+  for (const field of Reflect.ownKeys(metaTable.fields)) {
+    Reflect.deleteProperty(shallowCopy, field);
+  }
   Object.setPrototypeOf(shallowCopy, prototypeOf(TableClass));
   // SAFETY: shallowCopy now has the prototype of TableClass and the fields of the stored row; the published signature takes TableClass as T extends Constructible, and instanceof on such a T narrows only to object, so nothing narrower than this assertion reaches InstanceType<T>.
   const instance = shallowCopy as InstanceType<T>;
