@@ -1,5 +1,62 @@
 # Changelog
 
+## v0.5.5
+
+[compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.5.4...v0.5.5)
+
+### 🚀 Enhancements
+
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#168](https://github.com/AntelopeJS/interface-database-decorators/pull/168))
+
+### 🩹 Fixes
+
+- **modifiers:** Keep the accessor of a modified field when its column is null ([#169](https://github.com/AntelopeJS/interface-database-decorators/pull/169))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#135](https://github.com/AntelopeJS/interface-database-decorators/pull/135))
+- **deps:** Update the AntelopeJS module locks ([#137](https://github.com/AntelopeJS/interface-database-decorators/pull/137))
+- Adopt tooling-configs 0.10.7 and a 24 hour release age ([#139](https://github.com/AntelopeJS/interface-database-decorators/pull/139))
+- **ci:** Sync tooling-configs 0.10.12 ([#144](https://github.com/AntelopeJS/interface-database-decorators/pull/144))
+- **deps:** Update the AntelopeJS module locks ([#147](https://github.com/AntelopeJS/interface-database-decorators/pull/147))
+- **deps:** Move to tooling-configs 0.10.14 ([#148](https://github.com/AntelopeJS/interface-database-decorators/pull/148))
+- **deps:** Move to tooling-configs 0.10.15 ([#149](https://github.com/AntelopeJS/interface-database-decorators/pull/149))
+- **deps:** Update the AntelopeJS module locks ([#152](https://github.com/AntelopeJS/interface-database-decorators/pull/152))
+- **deps:** Update the AntelopeJS module locks ([#155](https://github.com/AntelopeJS/interface-database-decorators/pull/155))
+- **deps:** Update tooling-configs, oxlint and oxfmt ([#156](https://github.com/AntelopeJS/interface-database-decorators/pull/156))
+- **deps:** Update the AntelopeJS module locks ([#159](https://github.com/AntelopeJS/interface-database-decorators/pull/159))
+- **deps:** Update the AntelopeJS module locks ([#161](https://github.com/AntelopeJS/interface-database-decorators/pull/161))
+- **deps:** Update the AntelopeJS module locks ([#163](https://github.com/AntelopeJS/interface-database-decorators/pull/163))
+
+### 🏡 Chore
+
+- Adopt tooling-configs 0.10 and clear the comment rule ([#138](https://github.com/AntelopeJS/interface-database-decorators/pull/138))
+- **deps:** Update antelopejs modules ([#140](https://github.com/AntelopeJS/interface-database-decorators/pull/140))
+- **deps:** Update dependency @antelopejs/core to v1.24.8 ([#141](https://github.com/AntelopeJS/interface-database-decorators/pull/141))
+- **deps:** Update dependency randomstring to v1.3.2 ([#143](https://github.com/AntelopeJS/interface-database-decorators/pull/143))
+- **deps:** Update dependency oxlint-tsgolint to v7.0.2008 ([#142](https://github.com/AntelopeJS/interface-database-decorators/pull/142))
+- **deps:** Update antelopejs packages ([#145](https://github.com/AntelopeJS/interface-database-decorators/pull/145))
+- **deps:** Update dependency @antelopejs/core to v1.24.12 ([#151](https://github.com/AntelopeJS/interface-database-decorators/pull/151))
+- **deps:** Update dependency @antelopejs/core to ~1.25.0 ([#153](https://github.com/AntelopeJS/interface-database-decorators/pull/153))
+- **deps:** Update dependency @types/node to ^22.20.7 ([#154](https://github.com/AntelopeJS/interface-database-decorators/pull/154))
+- **deps:** Update dependency @types/chai to v5 ([#158](https://github.com/AntelopeJS/interface-database-decorators/pull/158))
+- **deps:** Update dependency @antelopejs/api to v1.7.11 ([#157](https://github.com/AntelopeJS/interface-database-decorators/pull/157))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#150](https://github.com/AntelopeJS/interface-database-decorators/pull/150))
+- **deps:** Update antelopejs packages ([#160](https://github.com/AntelopeJS/interface-database-decorators/pull/160))
+- **deps:** Update antelopejs packages ([#162](https://github.com/AntelopeJS/interface-database-decorators/pull/162))
+- **deps:** Update non-major dependencies ([#167](https://github.com/AntelopeJS/interface-database-decorators/pull/167))
+
+### 🤖 CI
+
+- Roll out the trunk CI and merge queue ([#131](https://github.com/AntelopeJS/interface-database-decorators/pull/131))
+- Re-sync the AntelopeJS pack for the release app ([#133](https://github.com/AntelopeJS/interface-database-decorators/pull/133))
+- Adopt the shared module lock refresh and checks ([#134](https://github.com/AntelopeJS/interface-database-decorators/pull/134))
+- Stop forwarding the retired RELEASE_GITHUB_TOKEN ([#136](https://github.com/AntelopeJS/interface-database-decorators/pull/136))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.5.4
 
 [compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.5.3...v0.5.4)
