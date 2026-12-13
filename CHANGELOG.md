@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.6.0
+
+[compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.5.5...v0.6.0)
+
+### 🩹 Fixes
+
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#179](https://github.com/AntelopeJS/interface-database-decorators/pull/179))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#172](https://github.com/AntelopeJS/interface-database-decorators/pull/172))
+- **deps:** Update the AntelopeJS module locks ([#173](https://github.com/AntelopeJS/interface-database-decorators/pull/173))
+- **deps:** Update the AntelopeJS module locks ([#174](https://github.com/AntelopeJS/interface-database-decorators/pull/174))
+- **deps:** Update the AntelopeJS module locks ([#177](https://github.com/AntelopeJS/interface-database-decorators/pull/177))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#170](https://github.com/AntelopeJS/interface-database-decorators/pull/170))
+- **deps:** Update dependency @antelopejs/core to v1.25.5 ([#171](https://github.com/AntelopeJS/interface-database-decorators/pull/171))
+- **deps:** Update antelopejs tooling configs ([#165](https://github.com/AntelopeJS/interface-database-decorators/pull/165))
+- **deps:** Update antelopejs packages ([#176](https://github.com/AntelopeJS/interface-database-decorators/pull/176))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.8 ([#175](https://github.com/AntelopeJS/interface-database-decorators/pull/175))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.5.5
 
 [compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.5.4...v0.5.5)
