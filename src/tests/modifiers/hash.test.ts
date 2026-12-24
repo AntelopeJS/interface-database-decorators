@@ -92,11 +92,16 @@ async function expectRefuses(account: Account, password = WRONG_PASSWORD) {
   await expectTests(account, password, false);
 }
 
-function fastestMs(work: () => void) {
+/**
+ * CPU time of this process, not elapsed time: a busy machine makes a run wait
+ * for a core, which would shift one side of a comparison and not the other.
+ */
+function cheapestCpuUs(work: () => void) {
   const runs = [0, 1, 2].map(() => {
-    const started = performance.now();
+    const started = process.cpuUsage();
     work();
-    return performance.now() - started;
+    const { user, system } = process.cpuUsage(started);
+    return user + system;
   });
   return Math.min(...runs);
 }
@@ -460,10 +465,12 @@ scryptSuite("Modifiers - hash, cost of a test", () => {
     const current = newAccount();
     const legacy = accountFrom(ROW_FROM_0_1_11);
     const empty = new Account();
-    const full = fastestMs(() => current.testHash("password", WRONG_PASSWORD));
+    const full = cheapestCpuUs(() =>
+      current.testHash("password", WRONG_PASSWORD),
+    );
 
     for (const account of [legacy, empty]) {
-      const refused = fastestMs(() =>
+      const refused = cheapestCpuUs(() =>
         account.testHash("password", WRONG_PASSWORD),
       );
       expect(refused).to.be.greaterThan(full / 4);
@@ -473,9 +480,13 @@ scryptSuite("Modifiers - hash, cost of a test", () => {
   it("a field with an explicit digest does not pay for scrypt", () => {
     const row = new Fingerprint();
     row.password = PASSWORD;
-    const digest = fastestMs(() => row.testHash("password", WRONG_PASSWORD));
+    const digest = cheapestCpuUs(() =>
+      row.testHash("password", WRONG_PASSWORD),
+    );
     const current = newAccount();
-    const full = fastestMs(() => current.testHash("password", WRONG_PASSWORD));
+    const full = cheapestCpuUs(() =>
+      current.testHash("password", WRONG_PASSWORD),
+    );
     expect(digest).to.be.lessThan(full / 4);
   });
 });
