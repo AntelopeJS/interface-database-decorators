@@ -25,7 +25,7 @@ class Account extends Table.with(HashModifier) {
 
   @Hashed()
   @Field("string")
-  declare password: string;
+  declare password: string | null;
 }
 
 const AccountModel = BasicDataModel(Account, "hash_upgrade_accounts");
@@ -106,6 +106,19 @@ scryptSuite("Integration - upgrade of stored hashes", () => {
     const after = await reload(id);
     expect(after.password).to.equal(account.password);
     await expectVerifies(after);
+  });
+
+  it("inserts and updates a hashed field with null", async () => {
+    const [inserted] = await model.insert({ name: "None", password: null });
+    const updated = await storedCurrentRow();
+    await model.update(updated, { password: null });
+
+    for (const id of [inserted, updated]) {
+      const account = await reload(id);
+      expect(account.password).to.equal(null);
+      expect(account.isHashOutdated("password")).to.equal(false);
+      expect(await account.testHashAsync("password", null)).to.equal(false);
+    }
   });
 
   it("re-hashes through a partial update of the hashed field", async () => {

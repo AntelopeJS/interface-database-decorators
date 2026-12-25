@@ -37,7 +37,10 @@ type Options = {
   algorithm?: string;
 };
 
-type HashInput = Parameters<OneWayModifier<string | undefined>["test"]>[1];
+/** What a hashed field stores: a hash, `null` for no secret, or nothing. */
+type StoredHash = string | null | undefined;
+
+type HashInput = Parameters<OneWayModifier<StoredHash>["test"]>[1];
 
 type ScryptCost = { ln: number; r: number; p: number };
 
@@ -187,7 +190,7 @@ function planCheck(
 }
 
 /** A row stores a string or nothing. Anything else cannot match a candidate. */
-function storedText(stored: string | undefined) {
+function storedText(stored: StoredHash) {
   return String(stored ?? "");
 }
 
@@ -235,7 +238,7 @@ function IsHashModifier(value: unknown): value is HashModifier {
   );
 }
 
-export class HashModifier extends OneWayModifier<string | undefined> {
+export class HashModifier extends OneWayModifier<StoredHash> {
   declare public options: Options;
   declare protected meta: { salt?: string };
 
@@ -243,13 +246,14 @@ export class HashModifier extends OneWayModifier<string | undefined> {
   public readonly [HASH_MODIFIER_BRAND] = true;
 
   /**
-   * Hashes a new value. Assigning the stored hash back keeps it as it is.
+   * Hashes a new value. `null` and `undefined` are stored as they are, and
+   * assigning the stored hash back keeps it.
    * Blocks the event loop for one scrypt run: a setter and the conversions
    * behind `insert` and `update` are synchronous. `setHashAsync` runs it on
    * the thread pool instead.
    */
-  public override lock(locked_value: string | undefined, value: WriteValue) {
-    if (value === undefined) {
+  public override lock(locked_value: StoredHash, value: WriteValue) {
+    if (value === undefined || value === null) {
       return value;
     }
     if (value instanceof PrecomputedHash) {
@@ -274,12 +278,14 @@ export class HashModifier extends OneWayModifier<string | undefined> {
    * What to assign to the field so that its setter stores the hash of `value`
    * without running scrypt: the scrypt run happens here, on the thread pool.
    * A value the setter handles without scrypt comes back as it is: nothing,
-   * the stored hash itself (`locked_value`, empty when nothing is stored), or
+   * `null`, the stored hash itself (`locked_value`, empty when nothing is
+   * stored), or
    * any value of a field with an `algorithm`.
    */
   private async lockAsync(locked_value: string, value: HashInput) {
     if (
       value === undefined ||
+      value === null ||
       (locked_value !== "" && value === locked_value) ||
       this.options.algorithm
     ) {
@@ -289,14 +295,14 @@ export class HashModifier extends OneWayModifier<string | undefined> {
     return new PrecomputedHash(storedScrypt(salt, await scryptAsync(...run)));
   }
 
-  public override test(locked_value: string | undefined, value: HashInput) {
+  public override test(locked_value: StoredHash, value: HashInput) {
     const check = this.plan(storedText(locked_value), value);
     return check.verdict(check.run && scryptSync(...check.run));
   }
 
   /** {@link test} on the thread pool, without blocking the event loop. */
-  public async testAsync(locked_value: string, value: HashInput) {
-    const check = this.plan(locked_value, value);
+  public async testAsync(locked_value: StoredHash, value: HashInput) {
+    const check = this.plan(storedText(locked_value), value);
     return check.verdict(check.run && (await scryptAsync(...check.run)));
   }
 
@@ -305,11 +311,12 @@ export class HashModifier extends OneWayModifier<string | undefined> {
    * field with an explicit `algorithm` never reports one: hashing again would
    * give the same digest, or weaken a scrypt hash.
    */
-  public isOutdated(locked_value: string) {
+  public isOutdated(locked_value: StoredHash) {
+    const stored = storedText(locked_value);
     return (
       !this.options.algorithm &&
-      locked_value !== "" &&
-      !locked_value.startsWith(CURRENT_PREFIX)
+      stored !== "" &&
+      !stored.startsWith(CURRENT_PREFIX)
     );
   }
 
