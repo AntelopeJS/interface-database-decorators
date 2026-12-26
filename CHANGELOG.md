@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.6.1
+
+[compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.6.0...v0.6.1)
+
+### 🩹 Fixes
+
+- **tests:** SQL and cloud providers ([#198](https://github.com/AntelopeJS/interface-database-decorators/pull/198))
+- **hash:** Store null as null in a hashed field ([#201](https://github.com/AntelopeJS/interface-database-decorators/pull/201))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#182](https://github.com/AntelopeJS/interface-database-decorators/pull/182))
+- **deps:** Update the AntelopeJS module locks ([#183](https://github.com/AntelopeJS/interface-database-decorators/pull/183))
+- **deps:** Update the AntelopeJS module locks ([#185](https://github.com/AntelopeJS/interface-database-decorators/pull/185))
+- **deps:** Update the AntelopeJS module locks ([#186](https://github.com/AntelopeJS/interface-database-decorators/pull/186))
+- **deps:** Update the AntelopeJS module locks ([#187](https://github.com/AntelopeJS/interface-database-decorators/pull/187))
+- **deps:** Update the AntelopeJS module locks ([#188](https://github.com/AntelopeJS/interface-database-decorators/pull/188))
+- **deps:** Update the AntelopeJS module locks ([#190](https://github.com/AntelopeJS/interface-database-decorators/pull/190))
+- **deps:** Update the AntelopeJS module locks ([#191](https://github.com/AntelopeJS/interface-database-decorators/pull/191))
+- **deps:** Update the AntelopeJS module locks ([#193](https://github.com/AntelopeJS/interface-database-decorators/pull/193))
+- **deps:** Update the AntelopeJS module locks ([#195](https://github.com/AntelopeJS/interface-database-decorators/pull/195))
+- **deps:** Update the AntelopeJS module locks ([#200](https://github.com/AntelopeJS/interface-database-decorators/pull/200))
+- **deps:** Update the AntelopeJS module locks ([#202](https://github.com/AntelopeJS/interface-database-decorators/pull/202))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.9 ([#180](https://github.com/AntelopeJS/interface-database-decorators/pull/180))
+- **deps:** Update dependency @types/node to ^22.20.8 ([#181](https://github.com/AntelopeJS/interface-database-decorators/pull/181))
+- **deps:** Update dependency @antelopejs/api to v1.8.0 ([#184](https://github.com/AntelopeJS/interface-database-decorators/pull/184))
+- **deps:** Update dependency @antelopejs/api to v1.8.1 ([#189](https://github.com/AntelopeJS/interface-database-decorators/pull/189))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.12 ([#192](https://github.com/AntelopeJS/interface-database-decorators/pull/192))
+- **deps:** Update antelopejs packages ([#194](https://github.com/AntelopeJS/interface-database-decorators/pull/194))
+- **deps:** Update antelopejs packages ([#196](https://github.com/AntelopeJS/interface-database-decorators/pull/196))
+- **deps:** Update antelopejs packages ([#199](https://github.com/AntelopeJS/interface-database-decorators/pull/199))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.0
 
 [compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.5.5...v0.6.0)
