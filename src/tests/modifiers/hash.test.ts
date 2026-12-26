@@ -465,11 +465,12 @@ scryptSuite("Modifiers - hash, cost of a test", () => {
     const current = newAccount();
     const legacy = accountFrom(ROW_FROM_0_1_11);
     const empty = new Account();
+    const cleared = accountStoring(null);
     const full = cheapestCpuUs(() =>
       current.testHash("password", WRONG_PASSWORD),
     );
 
-    for (const account of [legacy, empty]) {
+    for (const account of [legacy, empty, cleared]) {
       const refused = cheapestCpuUs(() =>
         account.testHash("password", WRONG_PASSWORD),
       );
