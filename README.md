@@ -26,10 +26,12 @@ Database tables and data models as TypeScript classes, on top of [`@antelopejs/i
 
 The package runs in your module and has no implementing module of its own. The project needs a module that implements `@antelopejs/interface-database`:
 
-| Module                                                             | Notes     |
-| ------------------------------------------------------------------ | --------- |
-| [`@antelopejs/mongodb`](https://github.com/AntelopeJS/mongodb)     | MongoDB   |
-| [`@antelopejs/rethinkdb`](https://github.com/AntelopeJS/rethinkdb) | RethinkDB |
+| Module                                                             | Notes             |
+| ------------------------------------------------------------------ | ----------------- |
+| [`@antelopejs/mongodb`](https://github.com/AntelopeJS/mongodb)     | MongoDB           |
+| [`@antelopejs/mysql`](https://github.com/AntelopeJS/mysql)         | MySQL and MariaDB |
+| [`@antelopejs/postgres`](https://github.com/AntelopeJS/postgres)   | PostgreSQL        |
+| [`@antelopejs/rethinkdb`](https://github.com/AntelopeJS/rethinkdb) | RethinkDB         |
 
 ## Install
 

@@ -126,14 +126,14 @@ export class ModifiersDynamicMetadata {
   canGet(field: PropertyKey) {
     const list = fieldsByKey(this.staticMeta)[field];
     const lastModifier = list[list.length - 1].modifier;
-    if ("autolock" in lastModifier && lastModifier.autolock) {
-      return true;
-    }
+    const readsAsStored =
+      "autolock" in lastModifier && Boolean(lastModifier.autolock);
 
     return (
-      !isWriteOnly(lastModifier) &&
+      (readsAsStored || !isWriteOnly(lastModifier)) &&
       !list.some(
         ({ id, modifier }) =>
+          !(readsAsStored && modifier === lastModifier) &&
           !("autounlock" in modifier && modifier.autounlock) &&
           "unlock" in modifier &&
           !Object.hasOwn(unlockArgsOf(this, field), id),
@@ -223,6 +223,11 @@ export class ModifiersDynamicMetadata {
     dataByKey(internal)[field] = value;
     delete floatingByKey(this)[field];
   }
+}
+
+/** The dynamic metadata of a table instance, never the one of its prototype. */
+function dynamicMetadataOf(object: MetadataTarget) {
+  return getMetadata(object, ModifiersDynamicMetadata, false);
 }
 
 /** The names of the modified fields of a table instance. */
@@ -372,21 +377,14 @@ export function attachModifier<M extends Constructible<Modifier>>(
       fieldsByKey(metaTable)[field] = [entry];
       Object.defineProperty(TableClass.prototype, field, {
         get: function (this: InternalHolder) {
-          return getMetadata(this, ModifiersDynamicMetadata).get(
-            field,
-            getInternal(this),
-          );
+          return dynamicMetadataOf(this).get(field, getInternal(this));
         },
         /**
          * Assigns the field through its modifiers. A modified field holds a
          * value the database writes, as its table class declares it.
          */
         set: function (this: InternalHolder, value: WriteValue) {
-          getMetadata(this, ModifiersDynamicMetadata).set(
-            field,
-            getInternal(this),
-            value,
-          );
+          dynamicMetadataOf(this).set(field, getInternal(this), value);
         },
       });
     }
@@ -439,7 +437,7 @@ export function unlock<
   ...args: ExtractModifierArgs<InstanceType<M>>
 ) {
   const usedFields = fieldsModifiedBy(object, Modifier, fields);
-  const meta = getMetadata(object, ModifiersDynamicMetadata);
+  const meta = dynamicMetadataOf(object);
   for (const field of usedFields) {
     unlockArgsOf(meta, field)[Modifier.name] = args;
     if (Object.hasOwn(meta.floating, field)) {
@@ -510,7 +508,7 @@ export function lock<
   ...args: ExtractModifierArgs<InstanceType<M>> | []
 ) {
   const usedFields = fieldsModifiedBy(object, Modifier, fields);
-  const meta = getMetadata(object, ModifiersDynamicMetadata);
+  const meta = dynamicMetadataOf(object);
   for (const field of usedFields) {
     const val = object[field];
     unlockArgsOf(meta, field)[Modifier.name] = args;
@@ -532,7 +530,7 @@ export function testValue<
   T extends { constructor: Function },
   K extends keyof T,
 >(object: T, field: K, value: T[K] & WriteValue): boolean {
-  const meta = getMetadata(object, ModifiersDynamicMetadata);
+  const meta = dynamicMetadataOf(object);
   const list = fieldsByKey(meta.staticMeta)[field];
   if (list === undefined) {
     return object[field] === value;
