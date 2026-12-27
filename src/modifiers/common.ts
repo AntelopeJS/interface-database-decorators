@@ -16,6 +16,7 @@ import {
   isOnlyEvents,
   isTwoWay,
   isWriteOnly,
+  methodNamesOf,
   prototypeOf,
 } from "./internal/kinds";
 import {
@@ -310,7 +311,8 @@ type ExtractModifierArgs<T> =
  * `TableClass.prototype` that routes reads and writes through the field's
  * modifiers. A modifier without `lock` only handles events, and the field
  * keeps its plain value. Each method of the modifier other than `lock` and
- * `unlock` becomes a handler for the event of the same name.
+ * `unlock`, inherited ones included, becomes a handler for the event of the
+ * same name.
  *
  * @param TableClass The table class, `target.constructor` in a property
  * decorator.
@@ -385,7 +387,7 @@ export function attachModifier<M extends Constructible<Modifier>>(
     });
   }
 
-  for (const event of Object.getOwnPropertyNames(Modifier.prototype)) {
+  for (const event of methodNamesOf(Modifier)) {
     const handler: unknown = Modifier.prototype[event];
     if (!Object.hasOwn(ignoredEventNames, event) && isEventHandler(handler)) {
       if (!metaTable.events.has(event)) {

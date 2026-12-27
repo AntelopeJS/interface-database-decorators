@@ -36,6 +36,17 @@ export const ignoredEventNames = {
   unlock: true,
 };
 
+/** The names of the prototype members of a modifier class, inherited ones included. */
+export function methodNamesOf(Modifier: Constructible<Modifier>): Set<string> {
+  const names = new Set<string>();
+  let prototype: unknown = Modifier.prototype;
+  while (isObjectLike(prototype) && prototype !== Object.prototype) {
+    for (const name of Object.getOwnPropertyNames(prototype)) names.add(name);
+    prototype = Object.getPrototypeOf(prototype);
+  }
+  return names;
+}
+
 export function isCallable(value: unknown): value is CallableFunction {
   return typeof value === "function";
 }
