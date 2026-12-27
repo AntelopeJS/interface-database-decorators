@@ -56,6 +56,12 @@ jobs:
     permissions:
       contents: read
     uses: AntelopeJS/.github/.github/workflows/interface-consumers.yml@v2
+    with:
+      paths: |
+        src
+        package.json
+        :(exclude)src/tests
+        :(exclude)src/antelope.test.ts
   verdict:
     needs: [ci, renovate-sync, module-locks, interface-consumers]
     if: ${{ !cancelled() }}
