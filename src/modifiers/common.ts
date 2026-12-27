@@ -29,8 +29,10 @@ import {
   getInternal,
   type InternalHolder,
   type InternalRecord,
+  lockedValues,
   type ModifierState,
   newModifiedField,
+  NO_VALUE,
   unlockArgsOf,
   withRef,
 } from "./internal/records";
@@ -66,9 +68,6 @@ export type ModifierEvent = (
   field: PropertyKey,
   ...args: unknown[]
 ) => void;
-
-/** The stored values no modifier unlocks: a field holding one reads `null`. */
-const NO_VALUE = new Set<unknown>([undefined, null]);
 
 interface ModifiedField {
   id: string;
@@ -189,34 +188,16 @@ export class ModifiersDynamicMetadata {
       return;
     }
     const list = fieldsByKey(this.staticMeta)[field];
-
-    const prevlist: {
-      id: string;
-      modifier: Modifier;
-      metaRef: ModifiedField["metaRef"];
-      prev: WriteValue;
-    }[] = [];
-    let prev = dataByKey(internal)[field];
-    for (let i = 0; i < list.length - 1; ++i) {
+    const locked = lockedValues(this, internal, field);
+    for (let i = list.length - 1; i >= 0; --i) {
       const { id, modifier, metaRef } = list[i];
-      prevlist[i] = { id, modifier, metaRef, prev };
-      if (isTwoWay(modifier)) {
-        prev =
-          unlockArgsOf(this, field)[id] && !NO_VALUE.has(prev)
-            ? modifier.unlock(prev, ...unlockArgsOf(this, field)[id])
-            : undefined;
-      }
-    }
-    prevlist.push({
-      ...list[list.length - 1],
-      prev,
-    });
-
-    for (let i = prevlist.length - 1; i >= 0; --i) {
-      const { id, modifier, metaRef, prev } = prevlist[i];
       if (isLocking(modifier)) {
         value = withRef(internal, id, modifier, metaRef, (modifier) =>
-          modifier.lock(prev, value, ...(unlockArgsOf(this, field)[id] || [])),
+          modifier.lock(
+            locked[i],
+            value,
+            ...(unlockArgsOf(this, field)[id] || []),
+          ),
         );
       }
     }
