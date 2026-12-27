@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.." || exit 1
 port=${DECORATORS_TEST_API_PORT:-5010}
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
+node -e 'require("mongodb-memory-server-core").MongoBinary.getPath()' || exit 1
 
 hash=() upgrade=() others=()
 while IFS= read -r file; do
