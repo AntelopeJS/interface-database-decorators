@@ -16,14 +16,14 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/mongodb",
-        version: "1.9.5",
+        version: "1.10.0",
       },
     },
     api: {
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "1.9.0",
+        version: "1.10.0",
       },
       config: {
         servers: [{ protocol: "http", host: "127.0.0.1", port: apiPort }],
