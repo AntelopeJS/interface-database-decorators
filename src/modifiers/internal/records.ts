@@ -32,15 +32,17 @@ export interface InternalHolder {
   _internal?: InternalRecord;
 }
 
-/** The modifier state of a table instance, created on first use. */
+/**
+ * The modifier state of a table instance, created on first use. Only its own:
+ * reading a field on the class prototype leaves one there.
+ */
 export function getInternal(object: InternalHolder): InternalRecord {
-  if (!object._internal) {
-    object._internal = {
-      meta: {},
-      data: {},
-    };
+  if (Object.hasOwn(object, "_internal") && object._internal) {
+    return object._internal;
   }
-  return object._internal;
+  const internal: InternalRecord = { meta: {}, data: {} };
+  object._internal = internal;
+  return internal;
 }
 
 /** Whether a row's modifier state holds no locked value and no modifier state. */
