@@ -15,7 +15,7 @@
 
 - Suites live in `src/tests/`. They compile to `dist/tests` and ship in the package, so implementing modules can run them as a conformance suite; `src/tests/codec_helpers.ts` and `src/tests/helpers/` are part of that surface.
 - The model tests fetch routes from the `@antelopejs/api` module on `DECORATORS_TEST_API_PORT`, 5010 when unset. A project that runs the suite serves `api` on that same port, so suites that each set their own port run in parallel on one machine.
-- `pnpm test` builds once, then runs `ajs module test .` with the project in `src/antelope.test.ts`: a MongoDB memory server, `@antelopejs/mongodb` and `@antelopejs/api` from npm, cached in `.antelope/cache`. The first run needs network access to fetch them and the `mongod` binary.
+- `pnpm test` builds once, then `scripts/test.sh` splits the suites over three `ajs module test .` processes: `hash.test.ts`, the `hash_*.test.ts` suites, and every other one. They serve `api` on `DECORATORS_TEST_API_PORT` and the two ports after it. Each process runs the project in `src/antelope.test.ts`: a MongoDB memory server, `@antelopejs/mongodb` and `@antelopejs/api` from npm, cached in `.antelope/cache`. The first run needs network access to fetch them and the `mongod` binary.
 - `pnpm run checks` runs this whole suite and the shared CI gates, the documentation check among them. `pnpm run ci:gates` runs the gates alone.
 
 ## Shipped files
