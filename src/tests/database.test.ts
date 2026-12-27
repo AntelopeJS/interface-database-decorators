@@ -186,6 +186,21 @@ describe("Database - initialization", () => {
       a.id.localeCompare(b.id);
     expect(result.sort(sortById)).to.deep.equal(testData.sort(sortById));
   });
+  it("adds no fixture row to a table that holds one", async () => {
+    let calls = 0;
+    @Fixture(() => [{ _id: `row-${++calls}` }])
+    @RegisterTable("fixture_rerun", "test-fixture-rerun-schema")
+    class _TestTable extends Table {}
+
+    await RegisterSchema("test-fixture-rerun-schema");
+    await RegisterSchema("test-fixture-rerun-schema");
+
+    const schema = Schema.list().get("test-fixture-rerun-schema");
+    if (!schema) throw new Error("Schema not found");
+    const rows = await schema.instance().table("fixture_rerun").run();
+    expect(rows).to.have.length(1);
+  });
+
   it("handles multiple tables", async () => {
     @RegisterTable("users", "test-multi-table-schema")
     class _UserTable extends Table {

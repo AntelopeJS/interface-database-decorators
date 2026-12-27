@@ -115,7 +115,12 @@ async function insertFixtureData(
   if (!generator) {
     return;
   }
-  const count = await schema.instance().table(tableName).count().run();
+  const count = await schema
+    .instance()
+    .table(tableName)
+    .slice(0, 1)
+    .count()
+    .run();
   if (count > 0) {
     return;
   }
