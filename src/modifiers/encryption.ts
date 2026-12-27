@@ -131,14 +131,16 @@ function acceptsAuthTag(
  *
  * These fields are stored encrypted in the database.
  */
-export class EncryptionModifier extends TwoWayModifier<LockedType> {
+export class EncryptionModifier extends TwoWayModifier<LockedType | undefined> {
   declare public options: Options;
   readonly autolock = true;
 
+  /** Encrypts a new value. `undefined` is no value: the field stores nothing. */
   public override lock(
     _locked_value: LockedType | undefined,
     value: WriteValue,
-  ): LockedType {
+  ): LockedType | undefined {
+    if (value === undefined) return undefined;
     const iv = randomBytes(this.options.ivSize || 16);
     const cipher = createCipheriv(
       this.options.algorithm || "aes-256-gcm",
@@ -191,7 +193,7 @@ export class EncryptionModifier extends TwoWayModifier<LockedType> {
   }
 
   public override unlockrequest(
-    data: DatabaseDev.ValueProxy<LockedType>,
+    data: DatabaseDev.ValueProxy<LockedType | undefined>,
   ): DatabaseDev.ValueProxy<WriteValue> {
     return data.cast<WriteValue>();
   }
