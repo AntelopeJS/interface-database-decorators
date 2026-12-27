@@ -74,6 +74,17 @@ describe("Modified fields - a read that finds no value", () => {
     expect(page.summary).to.equal(undefined);
   });
 
+  it("reads undefined for a stacked field whose locale is not selected yet", () => {
+    const page = pageInEnglish();
+    const reloaded = fromDatabase(toDatabase(page), Page);
+
+    expect(reloaded.title).to.equal(undefined);
+    expect(JSON.parse(JSON.stringify(reloaded))).to.deep.equal({
+      _id: "page-1",
+    });
+    expect(reloaded.localize("en").title).to.equal("Hello");
+  });
+
   it("takes a new value on a stacked field that stores nothing or null", () => {
     const fresh = new Page().localize("en");
     const cleared = fromDatabase(

@@ -126,14 +126,14 @@ export class ModifiersDynamicMetadata {
   canGet(field: PropertyKey) {
     const list = fieldsByKey(this.staticMeta)[field];
     const lastModifier = list[list.length - 1].modifier;
-    if ("autolock" in lastModifier && lastModifier.autolock) {
-      return true;
-    }
+    const readsAsStored =
+      "autolock" in lastModifier && Boolean(lastModifier.autolock);
 
     return (
-      !isWriteOnly(lastModifier) &&
+      (readsAsStored || !isWriteOnly(lastModifier)) &&
       !list.some(
         ({ id, modifier }) =>
+          !(readsAsStored && modifier === lastModifier) &&
           !("autounlock" in modifier && modifier.autounlock) &&
           "unlock" in modifier &&
           !Object.hasOwn(unlockArgsOf(this, field), id),
