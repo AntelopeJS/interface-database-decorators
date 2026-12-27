@@ -1,4 +1,5 @@
 import assert from "node:assert";
+import { isDeepStrictEqual } from "node:util";
 import type * as DatabaseDev from "@antelopejs/interface-database";
 import type { FieldType } from "@antelopejs/interface-database/schema";
 import { type InstanceId, Schema } from "@antelopejs/interface-database";
@@ -22,10 +23,9 @@ import {
 import { isRecord } from "./modifiers/internal/kinds";
 import { boundSchema, tableOf } from "./internal/bound-schema";
 import {
-  fieldsByKey,
+  eventsByKey,
   type InternalRecord,
   isEmptyInternal,
-  locksPlainData,
 } from "./modifiers/internal/records";
 import {
   type Constructible,
@@ -290,13 +290,13 @@ export function BasicDataModel<T extends object>(
       );
       const instance = Model.fromPlainData(
         stored
-          ? Object.assign({ _internal: stored }, parsed.data)
+          ? Object.assign({ _internal: structuredClone(stored) }, parsed.data)
           : parsed.data,
       );
       triggerEvent(instance, "update");
       return this.table
         .get(id)
-        .update(withoutEmptyInternal(toDatabase(instance)))
+        .update(withoutSameInternal(toDatabase(instance), stored))
         .run();
     }
 
@@ -328,9 +328,10 @@ function cacheKeyOf(instanceId: InstanceId | undefined): string | symbol {
 export type ValidateOptions = { validate?: boolean };
 
 /**
- * A copy of the modifier state the row stores, for a patch that sets a modified
- * field and brings none of its own: the patch locks onto it, so the row keeps
- * its other locked values and its modifier state, such as a salt.
+ * The modifier state the row stores, for a patch that brings none of its own and
+ * sets a modified field, itself or through the `update` event: the patch locks
+ * onto it, so the row keeps its other locked values and its modifier state, such
+ * as a salt.
  */
 async function storedInternal<T extends object>(
   dataType: Constructible<T>,
@@ -338,19 +339,20 @@ async function storedInternal<T extends object>(
   id: string,
   data: DeepPartial<T>,
 ) {
-  const modified = fieldsByKey(getMetadata(dataType, ModifiersStaticMetadata));
+  const metadata = getMetadata(dataType, ModifiersStaticMetadata);
+  const written = [
+    ...Object.keys(data),
+    ...(eventsByKey(metadata).get("update") ?? []).map(([field]) => field),
+  ];
   if (
     data instanceof dataType ||
     Object.hasOwn(data, "_internal") ||
-    !Object.keys(data).some(
-      (field) =>
-        Object.hasOwn(modified, field) && locksPlainData(modified[field]),
-    )
+    !written.some((field) => Object.hasOwn(metadata.fields, field))
   ) {
     return undefined;
   }
   const row: StoredRow<T> | null = await table.get(id).run();
-  return row?._internal && structuredClone(row._internal);
+  return row?._internal;
 }
 
 /** The part of a row an update without an id finds the row by. */
@@ -365,14 +367,19 @@ type ParsedUpdate<T> =
     };
 
 /**
- * Leaves out an `_internal` with nothing in it. The update writes that key as
- * one value, and a modifier event creates it empty: writing it would erase what
- * the row stores there.
+ * Leaves out an `_internal` with nothing to write: empty, or as the row stores
+ * it. The update writes that key as one value, and a modifier event creates it
+ * empty: writing it would erase what the row stores there.
  */
-function withoutEmptyInternal<R extends { _internal?: InternalRecord }>(
+function withoutSameInternal<R extends { _internal?: InternalRecord }>(
   record: R,
+  stored: InternalRecord | undefined,
 ) {
-  if (record._internal && isEmptyInternal(record._internal)) {
+  if (
+    record._internal &&
+    (isEmptyInternal(record._internal) ||
+      isDeepStrictEqual(record._internal, stored))
+  ) {
     delete record._internal;
   }
   return record;

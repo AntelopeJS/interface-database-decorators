@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { Field, Table } from "../../table";
 import {
+  attachModifier,
   fromPlainData,
   toDatabase,
   triggerEvent,
@@ -98,6 +99,41 @@ describe("Modifiers - autodate", () => {
 
     expect(updatePayload).to.not.have.property("createdAt");
     expect(updatePayload.updatedAt).to.be.an.instanceOf(Date);
+  });
+});
+
+describe("Modifiers - events of a modifier subclass", () => {
+  it("runs the event methods it inherits", () => {
+    class AuditDateModifier extends AutoDateModifier {}
+    class Row extends Table {
+      declare createdAt?: Date;
+    }
+    attachModifier(Row, AuditDateModifier, "createdAt", { type: "created" });
+    const row = new Row();
+
+    triggerEvent(row, "insert");
+
+    expect(row.createdAt).to.be.an.instanceOf(Date);
+  });
+
+  it("runs only its own method for an event it overrides", () => {
+    class EpochModifier extends AutoDateModifier {
+      public override insert<F extends string>(
+        object: Partial<Record<F, Date>>,
+        field: F,
+      ) {
+        object[field] = new Date(0);
+      }
+    }
+    class Row extends Table {
+      declare createdAt?: Date;
+    }
+    attachModifier(Row, EpochModifier, "createdAt", { type: "created" });
+    const row = new Row();
+
+    triggerEvent(row, "insert");
+
+    expect(row.createdAt?.getTime()).to.equal(0);
   });
 });
 

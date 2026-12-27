@@ -331,6 +331,40 @@ describe("Database - fixture race", () => {
       await redefined.instance().table("fixture_redefined").run(),
     ).to.have.length(1);
   });
+  it("inserts the rows after one the database refuses because it is there", async () => {
+    @Fixture(() => [
+      { _id: "first", name: "First" },
+      { _id: "first", name: "Again" },
+      { _id: "last", name: "Last" },
+    ])
+    @RegisterTable("fixture_partial", "test-fixture-partial")
+    class _TestTable extends Table {
+      declare name: string;
+    }
+
+    await RegisterSchema("test-fixture-partial");
+
+    const rows = await _TestTable.table().run();
+    expect(rows.map(({ _id }) => _id).sort()).to.deep.equal(["first", "last"]);
+  });
+  it("rejects when the database refuses a fixture row it does not hold", async () => {
+    @Fixture(() => [
+      { _id: "first", slug: "same" },
+      { _id: "second", slug: "same" },
+    ])
+    @RegisterTable("fixture_refused", "test-fixture-refused")
+    class _TestTable extends Table {
+      @Index({ unique: true })
+      declare slug: string;
+    }
+
+    const outcome = await RegisterSchema("test-fixture-refused").then(
+      () => "resolved",
+      () => "rejected",
+    );
+
+    expect(outcome).to.equal("rejected");
+  });
   it("rejects when a fixture fails and the schema was not registered again", async () => {
     @Fixture(() => {
       throw new Error("fixture failed");

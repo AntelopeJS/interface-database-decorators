@@ -2,6 +2,7 @@
 import type { WriteValue } from "@antelopejs/interface-database/common";
 
 import type { Constructible, DatumStaticMetadata } from "../../common";
+import { isTwoWay } from "./kinds";
 import type {
   Modifier,
   ModifierEvent,
@@ -76,19 +77,6 @@ export function fieldsByKey(meta: ModifiersStaticMetadata): {
   [field: PropertyKey]: ModifiedFieldList;
 } {
   return meta.fields;
-}
-
-/**
- * Whether a value assigned from plain data to a field with these modifiers is
- * locked: every modifier that locks does so without arguments. Otherwise the
- * value stays floating until `localize()` or `unlock()` gives them.
- */
-export function locksPlainData(list: ModifiedFieldList): boolean {
-  return list.every(
-    ({ modifier }) =>
-      !("lock" in modifier) ||
-      ("autolock" in modifier && Boolean(modifier.autolock)),
-  );
 }
 
 export function eventsByKey(
@@ -185,6 +173,34 @@ export function withRef<T extends Modifier, U>(
     internal.meta[id] = metaRef._ref;
   }
   return ret;
+}
+
+/** The stored values no modifier unlocks: a field holding one reads `null`. */
+export const NO_VALUE = new Set<unknown>([undefined, null]);
+
+/**
+ * What each modifier of a field holds locked, in the order of the field's
+ * modifiers: the stored value, then what each modifier unlocks for the next.
+ * The field must pass `canSet`: its modifiers have their arguments.
+ */
+export function lockedValues(
+  meta: ModifiersDynamicMetadata,
+  internal: InternalRecord,
+  field: PropertyKey,
+): WriteValue[] {
+  const outer = fieldsByKey(meta.staticMeta)[field].slice(0, -1);
+  const locked = [dataByKey(internal)[field]];
+  for (const [i, { id, modifier, metaRef }] of outer.entries()) {
+    const value = locked[i];
+    locked.push(
+      isTwoWay(modifier) && !NO_VALUE.has(value)
+        ? withRef(internal, id, modifier, metaRef, (modifier) =>
+            modifier.unlock(value, ...(unlockArgsOf(meta, field)[id] || [])),
+          )
+        : undefined,
+    );
+  }
+  return locked;
 }
 
 /** The entries of a record or map with every list copied, not shared. */
