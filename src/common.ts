@@ -155,7 +155,9 @@ export class DatumStaticMetadata {
     if (!Object.hasOwn(this.indexes, group)) {
       this.indexes[group] = [];
     }
-    this.indexes[group].push(key);
+    if (!this.indexes[group].includes(key)) {
+      this.indexes[group].push(key);
+    }
     if (isCrossInstance) {
       this.crossInstanceIndexes.add(group);
     }
