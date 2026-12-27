@@ -303,6 +303,9 @@ type ExtractModifierArgs<T> =
  * `TableClass` is any function and `field` any property key: nothing checks
  * that `field` names a member of the class.
  *
+ * A one-way modifier attached beside other modifiers transforms the value
+ * first, so the others store what it gives and can unlock it again.
+ *
  * At run time, a modifier with `lock` replaces the field with an accessor on
  * `TableClass.prototype` that routes reads and writes through the field's
  * modifiers. A modifier without `lock` only handles events, and the field
@@ -336,8 +339,9 @@ export function attachModifier<M extends Constructible<Modifier>>(
     if (Object.hasOwn(metaTable.fields, field)) {
       const list = fieldsByKey(metaTable)[field];
       const last = list[list.length - 1];
+      const oneWay = isWriteOnly(entry.modifier);
       if (isWriteOnly(last.modifier)) {
-        if (isWriteOnly(entry.modifier)) {
+        if (oneWay) {
           throw new Error(
             `Attempted adding Modifier ${entry.id} on ${TableClass.name}.${String(field)} but it already has a One-Way Modifier`,
           );
@@ -347,7 +351,7 @@ export function attachModifier<M extends Constructible<Modifier>>(
           );
         }
       } else {
-        list.splice(list.length - 1, 0, entry);
+        list.splice(oneWay ? list.length : list.length - 1, 0, entry);
       }
     } else {
       fieldsByKey(metaTable)[field] = [entry];
@@ -526,6 +530,11 @@ export function testValue<
   return meta.canSet(field) && testOneWay(meta, internal, field, value);
 }
 
+/** The last item of a list that holds one or more. */
+function lastOf<T>(list: readonly T[]): T {
+  return list[list.length - 1];
+}
+
 /** Unlocks a field down to its one-way modifier, then tests `value` with it. */
 function testOneWay(
   meta: ModifiersDynamicMetadata,
@@ -533,22 +542,14 @@ function testOneWay(
   field: PropertyKey,
   value: WriteValue,
 ): boolean {
-  let current: WriteValue = dataByKey(internal)[field];
-  for (const { id, modifier, metaRef } of fieldsByKey(meta.staticMeta)[field]) {
-    const args = unlockArgsOf(meta, field)[id] ?? [];
-    const unlocked = current;
-    if (isWriteOnly(modifier)) {
-      return withRef(internal, id, modifier, metaRef, (modifier) =>
-        modifier.test(unlocked, value, ...args),
-      );
-    }
-    if (isTwoWay(modifier) && !NO_VALUE.has(unlocked)) {
-      current = withRef(internal, id, modifier, metaRef, (modifier) =>
-        modifier.unlock(unlocked, ...args),
-      );
-    }
-  }
-  return false;
+  const { id, modifier, metaRef } = lastOf(fieldsByKey(meta.staticMeta)[field]);
+  const locked = lastOf(lockedValues(meta, internal, field));
+  return (
+    isWriteOnly(modifier) &&
+    withRef(internal, id, modifier, metaRef, (modifier) =>
+      modifier.test(locked, value, ...(unlockArgsOf(meta, field)[id] ?? [])),
+    )
+  );
 }
 
 export function triggerEvent(

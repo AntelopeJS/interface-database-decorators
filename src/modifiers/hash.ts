@@ -17,13 +17,14 @@ import { getMetadata } from "../common";
 import {
   attachModifier,
   MixinSymbol,
+  ModifiersDynamicMetadata,
   ModifiersStaticMetadata,
   OneWayModifier,
 } from "./common";
 import {
-  dataByKey,
   fieldsByKey,
   getInternal,
+  lockedValues,
   withRef,
 } from "./internal/records";
 import { isString } from "./internal/kinds";
@@ -206,7 +207,10 @@ function withHashedField<R>(
     throw new Error(`Field ${String(field)} is not hashed`);
   }
   const internal = getInternal(row);
-  const stored: unknown = dataByKey(internal)[field];
+  const meta = getMetadata(row, ModifiersDynamicMetadata, false);
+  const stored = meta.canSet(field)
+    ? lockedValues(meta, internal, field)[list.length - 1]
+    : undefined;
   return withRef(
     internal,
     entry.id,
