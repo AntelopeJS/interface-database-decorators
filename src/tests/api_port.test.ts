@@ -7,7 +7,7 @@ describe("ApiPort", () => {
     expect(ApiPort({})).to.equal(5010);
     expect(ApiPort({ [API_PORT_VARIABLE]: "" })).to.equal(5010);
   });
-  it("reads the port from its variable", () => {
+  it("reads the port from the variable", () => {
     expect(ApiPort({ [API_PORT_VARIABLE]: "5011" })).to.equal(5011);
   });
   it("rejects a value that is not a port", () => {
