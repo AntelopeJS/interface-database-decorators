@@ -485,6 +485,11 @@ export function unlockrequest<T extends {}, K extends keyof T>(
   >();
 }
 
+/**
+ * Gives a modifier its arguments on the listed fields, then assigns each field
+ * again so the modifier locks it. A stored value that could not be read before
+ * the call stays as it is.
+ */
 export function lock<
   T extends { constructor: Function },
   M extends Constructible<Modifier>,
@@ -498,8 +503,12 @@ export function lock<
   const meta = getMetadata(object, ModifiersDynamicMetadata);
   for (const field of usedFields) {
     const val = object[field];
+    const isHidden =
+      !Object.hasOwn(meta.floating, field) &&
+      !meta.canGet(field) &&
+      dataByKey(getInternal(object))[field] !== undefined;
     unlockArgsOf(meta, field)[Modifier.name] = args;
-    object[field] = val;
+    if (!isHidden) object[field] = val;
   }
 }
 
