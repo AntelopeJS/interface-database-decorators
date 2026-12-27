@@ -1,10 +1,15 @@
 import assert from "node:assert";
 import type { Class } from "@antelopejs/interface-core/decorators";
 import type { IndexDefinition } from "@antelopejs/interface-database/schema";
-import { Schema, type SchemaDefinition } from "@antelopejs/interface-database";
+import {
+  type Table as QueryTable,
+  Schema,
+  type SchemaDefinition,
+} from "@antelopejs/interface-database";
 
 import type { Table } from "./table";
 import { getTablesForSchema } from "./schema";
+import { tableOf } from "./internal/bound-schema";
 import type { DatumGeneratorOutput } from "./common";
 import { DatumStaticMetadata, getMetadata } from "./common";
 import {
@@ -126,12 +131,38 @@ async function insertFixtureData(
   if (rows.length === 0) {
     return;
   }
-  const table = schema.instance().table(tableName);
+  const table = tableOf<Table>(schema.instance(), tableName);
   try {
     await table.insert(rows.length === 1 ? rows[0] : rows).run();
-  } catch (error) {
-    if ((await table.count().run()) === 0) throw error;
+  } catch {
+    await insertMissingRows(table, rows);
   }
+}
+
+/**
+ * Inserts the rows the table does not hold yet, one by one. The insert of the
+ * whole list stops when another process inserts the same fixture at once, or at
+ * a row the database refuses: that row's error is thrown here.
+ */
+async function insertMissingRows(
+  table: QueryTable<Table>,
+  rows: StoredRow<Table>[],
+): Promise<void> {
+  for (const row of rows) {
+    if (await holdsRow(table, row)) continue;
+    try {
+      await table.insert(row).run();
+    } catch (error) {
+      if (!(await holdsRow(table, row))) throw error;
+    }
+  }
+}
+
+async function holdsRow(
+  table: QueryTable<Table>,
+  { _id }: StoredRow<Table>,
+): Promise<boolean> {
+  return Boolean(await table.get(String(_id)).run());
 }
 
 /**
