@@ -38,13 +38,19 @@ export interface InternalHolder {
 }
 
 /**
- * The modifier state of a table instance, created on first use. Only its own:
- * reading a field on the class prototype leaves one there.
+ * The modifier state a table instance has. Only its own: reading a field on
+ * the class prototype leaves one there.
  */
+export function ownInternal(
+  object: InternalHolder,
+): InternalRecord | undefined {
+  return Object.hasOwn(object, "_internal") ? object._internal : undefined;
+}
+
+/** The modifier state of a table instance, created on first use. */
 export function getInternal(object: InternalHolder): InternalRecord {
-  if (Object.hasOwn(object, "_internal") && object._internal) {
-    return object._internal;
-  }
+  const own = ownInternal(object);
+  if (own) return own;
   const internal: InternalRecord = { meta: {}, data: {} };
   object._internal = internal;
   return internal;
