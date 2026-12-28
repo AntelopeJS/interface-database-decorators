@@ -102,7 +102,7 @@ The package declares these `@antelopejs/*` peer dependencies:
 
 | Package                          | Supported | Tested with |
 | -------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-api`      | `~0.4.0`  | `0.4.1`     |
+| `@antelopejs/interface-api`      | `~0.4.0`  | `0.4.2`     |
 | `@antelopejs/interface-core`     | `~0.5.1`  | `0.5.6`     |
 | `@antelopejs/interface-database` | `~0.4.1`  | `0.4.8`     |
 
