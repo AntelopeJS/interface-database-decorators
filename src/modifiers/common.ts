@@ -21,6 +21,7 @@ import {
 } from "./internal/kinds";
 import {
   assertModifiableField,
+  assignableFields,
   copyModifierLists,
   dataByKey,
   eventsByKey,
@@ -221,14 +222,20 @@ function fieldNamesOf<T extends { constructor: Function }>(object: T) {
 
 /**
  * Builds a table instance from unlocked plain data: each key is assigned, so
- * modifiers lock the fields they can. Then runs the `fromPlainData` event.
+ * modifiers lock the fields they can. The keys `__proto__`, `constructor` and
+ * `_internal` are left out. Then runs the `fromPlainData` event.
+ *
+ * @param stored The locked values the fields lock onto, by default those of
+ * `rawObject` when it is a table instance.
  */
 export function fromPlainData<T extends object>(
   rawObject: PlainData<T>,
   TableClass: Constructible<T>,
+  stored = rawObject instanceof TableClass ? getInternal(rawObject) : undefined,
 ): T {
   const instance = withPrototypeOf({}, TableClass);
-  Object.assign(instance, Object.fromEntries(Object.entries(rawObject)));
+  if (stored) Object.assign(instance, { _internal: stored });
+  Object.assign(instance, assignableFields(rawObject));
   triggerEvent(instance, "fromPlainData", rawObject);
   return instance;
 }

@@ -288,11 +288,10 @@ export function BasicDataModel<T extends object>(
       const id = parsed.id ?? parsed.data[primaryKey];
       assert(id !== undefined, "Missing primary key in object update.");
       const lockedOnto = (stored?: InternalRecord) => {
-        const instance = Model.fromPlainData(
-          stored
-            ? Object.assign({ _internal: structuredClone(stored) }, parsed.data)
-            : parsed.data,
-        );
+        const instance =
+          parsed.data instanceof dataType
+            ? parsed.data
+            : fromPlainData(parsed.data, dataType, structuredClone(stored));
         triggerEvent(instance, "update");
         return withoutEmptyInternal(toDatabase(instance));
       };
@@ -331,8 +330,8 @@ function cacheKeyOf(instanceId: InstanceId | undefined): string | symbol {
 export type ValidateOptions = { validate?: boolean };
 
 /**
- * Whether a patch locks onto the modifier state the row stores: it brings none
- * of its own and sets a modified field, itself or through the `update` event.
+ * Whether a patch locks onto the modifier state the row stores: it is
+ * plain data and sets a modified field, itself or through the `update` event.
  */
 function locksOntoRow<T extends object>(
   dataType: Constructible<T>,
@@ -345,7 +344,6 @@ function locksOntoRow<T extends object>(
   ];
   return (
     !(data instanceof dataType) &&
-    !Object.hasOwn(data, "_internal") &&
     written.some((field) => Object.hasOwn(metadata.fields, field))
   );
 }
