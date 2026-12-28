@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.7.0
+
+[compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.6.1...v0.7.0)
+
+### 🔥 Performance
+
+- **test:** Run the suites in three processes ([#209](https://github.com/AntelopeJS/interface-database-decorators/pull/209))
+- **database:** Check a fixture table for one row at boot ([#207](https://github.com/AntelopeJS/interface-database-decorators/pull/207))
+
+### 🩹 Fixes
+
+- **modifiers:** Keep rows apart and read a stacked field before its locale is selected ([#205](https://github.com/AntelopeJS/interface-database-decorators/pull/205))
+- **modifiers:** Stop writes from erasing or corrupting modified fields ([#206](https://github.com/AntelopeJS/interface-database-decorators/pull/206))
+- **model:** Keep both values of overlapping updates ([#210](https://github.com/AntelopeJS/interface-database-decorators/pull/210))
+- Build a row from plain data with its declared fields only ([#216](https://github.com/AntelopeJS/interface-database-decorators/pull/216))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#204](https://github.com/AntelopeJS/interface-database-decorators/pull/204))
+- **deps:** Update the AntelopeJS module locks ([#214](https://github.com/AntelopeJS/interface-database-decorators/pull/214))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#203](https://github.com/AntelopeJS/interface-database-decorators/pull/203))
+- **deps:** Update pnpm to v10.34.10 ([#212](https://github.com/AntelopeJS/interface-database-decorators/pull/212))
+- **deps:** Update dependency @antelopejs/interface-api to v0.4.2 ([#211](https://github.com/AntelopeJS/interface-database-decorators/pull/211))
+
+### ✅ Tests
+
+- Delete 55 tests that prove nothing and balance the rest ([#215](https://github.com/AntelopeJS/interface-database-decorators/pull/215))
+
+### 🤖 CI
+
+- **consumers:** Build the consumers only when a published source changes ([#208](https://github.com/AntelopeJS/interface-database-decorators/pull/208))
+
+#### ⚠️ Breaking Changes
+
+- Build a row from plain data with its declared fields only ([#216](https://github.com/AntelopeJS/interface-database-decorators/pull/216))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.6.1
 
 [compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.6.0...v0.6.1)
