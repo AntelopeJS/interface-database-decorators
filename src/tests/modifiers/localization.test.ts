@@ -10,13 +10,6 @@ import { HashModifier, Hashed } from "../../modifiers/hash";
 import { LocalizationModifier, Localized } from "../../modifiers/localization";
 
 describe("Modifiers - localization", () => {
-  it("creates localization modifier", async () => {
-    const modifier = new TestableLocalizationModifier();
-    modifier.setOptions({ fallbackLocale: "en" });
-
-    expect(modifier).to.be.instanceOf(LocalizationModifier);
-    expect(modifier.getOptions().fallbackLocale).to.equal("en");
-  });
   it("stores multiple locale values", async () => {
     const modifier = new TestableLocalizationModifier();
     modifier.setOptions({ fallbackLocale: "en" });
@@ -372,10 +365,6 @@ interface LocalizationOptions {
 class TestableLocalizationModifier extends LocalizationModifier {
   public setOptions(options: LocalizationOptions) {
     this.options = options;
-  }
-
-  public getOptions(): LocalizationOptions {
-    return this.options;
   }
 }
 

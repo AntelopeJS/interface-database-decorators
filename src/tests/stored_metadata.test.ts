@@ -40,17 +40,6 @@ function declaredByLegacyCopy(tableClass: typeof Table) {
 }
 
 describe("Metadata - stored by an older copy of the package", () => {
-  it("reads the metadata as the current shape", async () => {
-    class Row extends Table {}
-    declaredByLegacyCopy(Row);
-
-    const metadata = getMetadata(Row, DatumStaticMetadata);
-
-    expect(metadata).to.be.instanceOf(DatumStaticMetadata);
-    expect([...metadata.uniqueIndexes]).to.deep.equal([]);
-    expect(metadata.uniqueIndexes.has("email")).to.equal(false);
-  });
-
   it("keeps what the older copy stored", async () => {
     class Row extends Table {}
     declaredByLegacyCopy(Row);

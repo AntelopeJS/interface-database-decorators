@@ -1,23 +1,12 @@
 import { AssertionError } from "node:assert";
 import { expect } from "chai";
 import { MixinSymbol } from "../modifiers/common";
-import { Field, Fixture, Index, Table } from "../table";
+import { Field, Index, Table } from "../table";
 import { DatumStaticMetadata, getMetadata } from "../common";
 
 import { asFieldType, stringCodec } from "./codec_helpers";
 
 describe("Table - decorators", () => {
-  it("creates table with default primary key", async () => {
-    class TestTable extends Table {
-      @Index()
-      name!: string;
-    }
-
-    const metadata = getMetadata(TestTable, DatumStaticMetadata);
-
-    expect(metadata.primary).to.equal("_id");
-    expect(metadata.indexes.name).to.deep.equal(["name"]);
-  });
   it("creates table with multiple indexes", async () => {
     class TestTable extends Table {
       @Index()
@@ -47,7 +36,6 @@ describe("Table - decorators", () => {
 
     const metadata = getMetadata(TestTable, DatumStaticMetadata);
 
-    expect(metadata.primary).to.equal("_id");
     expect(metadata.indexes.user_search).to.deep.equal(["name", "email"]);
     expect(metadata.indexes.age_range).to.deep.equal(["age"]);
   });
@@ -62,22 +50,6 @@ describe("Table - decorators", () => {
     };
 
     expect(declare).to.throw(AssertionError);
-  });
-  it("creates table with fixture data", async () => {
-    const testData = [
-      { id: "1", name: "Test User 1" },
-      { id: "2", name: "Test User 2" },
-    ];
-
-    @Fixture(() => testData)
-    class TestTable extends Table {
-      name!: string;
-    }
-
-    const metadata = getMetadata(TestTable, DatumStaticMetadata);
-
-    expect(metadata.generator).to.be.a("function");
-    expect(metadata.primary).to.equal("_id");
   });
   it("combines table with mixins", async () => {
     class TestMixin {

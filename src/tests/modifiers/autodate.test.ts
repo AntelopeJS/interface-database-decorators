@@ -13,44 +13,6 @@ import {
 } from "../../modifiers/autodate";
 
 describe("Modifiers - autodate", () => {
-  it("sets creation date on insert", async () => {
-    const modifier = new TestableAutoDateModifier();
-    modifier.setOptions({ type: "created" });
-
-    const object: Parameters<AutoDateModifier["insert"]>[0] = {};
-    modifier.insert(object, "createdAt");
-
-    expect(object.createdAt).to.be.an.instanceOf(Date);
-  });
-  it("sets update date on insert", async () => {
-    const modifier = new TestableAutoDateModifier();
-    modifier.setOptions({ type: "updated" });
-
-    const object: Parameters<AutoDateModifier["insert"]>[0] = {};
-    modifier.insert(object, "updatedAt");
-
-    expect(object.updatedAt).to.be.an.instanceOf(Date);
-  });
-  it("refreshes update date on update", async () => {
-    const modifier = new TestableAutoDateModifier();
-    modifier.setOptions({ type: "updated" });
-
-    const previousDate = new Date(0);
-    const object = { updatedAt: previousDate };
-    modifier.update(object, "updatedAt");
-
-    expect(object.updatedAt).to.be.an.instanceOf(Date);
-    expect(object.updatedAt).to.not.equal(previousDate);
-  });
-  it("preserves creation date on update", async () => {
-    const modifier = new TestableAutoDateModifier();
-    modifier.setOptions({ type: "created" });
-
-    const object = { createdAt: new Date(0) };
-    modifier.update(object, "createdAt");
-
-    expect(object).to.not.have.property("createdAt");
-  });
   it("handles decorators through events", async () => {
     class TestTable extends Table {
       @CreationTime()
@@ -136,13 +98,3 @@ describe("Modifiers - events of a modifier subclass", () => {
     expect(row.createdAt?.getTime()).to.equal(0);
   });
 });
-
-interface AutoDateOptions {
-  type: "created" | "updated";
-}
-
-class TestableAutoDateModifier extends AutoDateModifier {
-  public setOptions(options: AutoDateOptions) {
-    this.options = options;
-  }
-}

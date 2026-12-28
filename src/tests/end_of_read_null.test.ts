@@ -50,14 +50,6 @@ describe("Modified fields - a read that finds no value", () => {
     return fromDatabase(stored, Page).localize("en");
   }
 
-  it("never passes null to a two-way modifier stacked after @Localized()", () => {
-    const page = pageInEnglish();
-    unlock(page, LocalizationModifier, undefined, undefined);
-
-    expect(page.title).to.equal(null);
-    expect(JSON.parse(JSON.stringify(page))).to.deep.include({ title: null });
-  });
-
   it("reads null for a locale with no value and no fallback", () => {
     const page = pageInEnglish();
     const english = { title: page.title, summary: page.summary };

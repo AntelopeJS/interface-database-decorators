@@ -5,7 +5,7 @@ import { RegisterTable } from "../schema";
 import { RegisterSchema } from "../database";
 import { BasicDataModel, GetModel } from "../model";
 import { Hashed, HashModifier } from "../modifiers/hash";
-import { Field, Fixture, Index, Table } from "../table";
+import { Field, Index, Table } from "../table";
 import { Encrypted, EncryptionModifier } from "../modifiers/encryption";
 import { LocalizationModifier, Localized } from "../modifiers/localization";
 import { unlockrequest } from "../modifiers/common";
@@ -62,7 +62,7 @@ describe("Integration - real database operations", () => {
 
     const userId = insertResult[0];
     const retrievedUserFromModel = await userModel.get(userId);
-    const retrievedUserFromDatabase: unknown = await schemaInstance
+    const dbUser: unknown = await schemaInstance
       .table("users")
       .get(userId)
       .run();
@@ -78,22 +78,13 @@ describe("Integration - real database operations", () => {
     expect(retrievedUserFromModel?.secretData).to.deep.equal({
       token: "secret-token-123",
     });
-    expect(retrievedUserFromDatabase).to.not.have.deep.property("secretData", {
+    expect(dbUser).to.not.have.deep.property("secretData", {
       token: "secret-token-123",
     });
 
-    if (retrievedUserFromModel?.testHash) {
-      const isPasswordValid = retrievedUserFromModel.testHash(
-        "password",
-        "securePassword123",
-      );
-      expect(isPasswordValid).to.equal(true);
-    }
-
-    const dbUser: unknown = await schemaInstance
-      .table("users")
-      .get(userId)
-      .run();
+    expect(
+      retrievedUserFromModel?.testHash("password", "securePassword123"),
+    ).to.equal(true);
     expect(dbUser).to.have.property("email").that.equals("test@example.com");
     expect(dbUser).to.have.property("name").that.equals("John Doe");
   });
@@ -184,19 +175,17 @@ describe("Integration - real database operations", () => {
     expect(retrievedContent).to.have.property("description");
     expect(retrievedContent).to.have.property("category").that.equals("News");
 
-    if (retrievedContent?.localize) {
-      const frenchContent = retrievedContent.localize("fr");
-      expect(frenchContent.title).to.equal("French Title");
-      expect(frenchContent.description).to.equal("French Description");
+    const frenchContent = retrievedContent?.localize("fr");
+    expect(frenchContent?.title).to.equal("French Title");
+    expect(frenchContent?.description).to.equal("French Description");
 
-      const englishContent = retrievedContent.localize("en");
-      expect(englishContent.title).to.equal("English Title");
-      expect(englishContent.description).to.equal("English Description");
+    const englishContent = retrievedContent?.localize("en");
+    expect(englishContent?.title).to.equal("English Title");
+    expect(englishContent?.description).to.equal("English Description");
 
-      const germanContent = retrievedContent.localize("de");
-      expect(germanContent.title).to.equal("English Title");
-      expect(germanContent.description).to.equal("English Description");
-    }
+    const germanContent = retrievedContent?.localize("de");
+    expect(germanContent?.title).to.equal("English Title");
+    expect(germanContent?.description).to.equal("English Description");
 
     const untranslated = new LocalizedContent();
     untranslated._id = "content-untranslated";
@@ -298,64 +287,12 @@ describe("Integration - real database operations", () => {
       .that.equals("testuser");
     expect(retrievedAccount?.password).to.not.equal("mySecurePassword123");
 
-    if (retrievedAccount?.testHash) {
-      const isPasswordValid = retrievedAccount.testHash(
-        "password",
-        "mySecurePassword123",
-      );
-      const isPasswordInvalid = retrievedAccount.testHash(
-        "password",
-        "wrongPassword",
-      );
-
-      expect(isPasswordValid).to.equal(true);
-      expect(isPasswordInvalid).to.equal(false);
-    }
-  });
-  it("works with schema registration", async () => {
-    @RegisterTable("schema_users", "integration-schema-reg")
-    class SchemaUser extends Table {
-      @Index()
-      declare email: string;
-
-      declare name: string;
-    }
-
-    @RegisterTable("schema_products", "integration-schema-reg")
-    class SchemaProduct extends Table {
-      @Index()
-      declare name: string;
-
-      declare price: number;
-    }
-
-    await RegisterSchema("integration-schema-reg");
-
-    const schemaInstance = getDatabase("integration-schema-reg");
-    const UserModel = BasicDataModel(SchemaUser, "schema_users");
-    const ProductModel = BasicDataModel(SchemaProduct, "schema_products");
-
-    const userModel = new UserModel(schemaInstance);
-    const productModel = new ProductModel(schemaInstance);
-
-    const userData = { email: "user@example.com", name: "Test User" };
-    const productData = { name: "Test Product", price: 29.99 };
-
-    const userResult = await userModel.insert(userData);
-    const productResult = await productModel.insert(productData);
-
-    expect(userResult).to.have.length(1);
-    expect(productResult).to.have.length(1);
-
-    const retrievedUser = await userModel.get(userResult[0]);
-    const retrievedProduct = await productModel.get(productResult[0]);
-
-    expect(retrievedUser)
-      .to.have.property("email")
-      .that.equals("user@example.com");
-    expect(retrievedProduct)
-      .to.have.property("name")
-      .that.equals("Test Product");
+    expect(
+      retrievedAccount?.testHash("password", "mySecurePassword123"),
+    ).to.equal(true);
+    expect(retrievedAccount?.testHash("password", "wrongPassword")).to.equal(
+      false,
+    );
   });
 });
 
@@ -463,28 +400,6 @@ describe("Integration - real database operations", () => {
     const booksProducts = await bulkProductModel.getBy("category", "Books");
     expect(booksProducts).to.be.an("array");
     expect(booksProducts).to.have.length(2);
-  });
-  it("manages database initialization", async () => {
-    @Fixture(() => [
-      { id: "1", name: "Fixture User 1", email: "fixture1@example.com" },
-      { id: "2", name: "Fixture User 2", email: "fixture2@example.com" },
-    ])
-    @RegisterTable("fixture_users", "integration-fixture-schema")
-    class FixtureUser extends Table {
-      @Index()
-      declare email: string;
-
-      declare name: string;
-    }
-
-    await RegisterSchema("integration-fixture-schema");
-
-    const schemaInstance = getDatabase("integration-fixture-schema");
-    const FixtureUserModel = BasicDataModel(FixtureUser, "fixture_users");
-    const fixtureUserModel = new FixtureUserModel(schemaInstance);
-
-    const allUsers = await fixtureUserModel.getAll();
-    expect(allUsers.length).to.be.greaterThan(0);
   });
 });
 

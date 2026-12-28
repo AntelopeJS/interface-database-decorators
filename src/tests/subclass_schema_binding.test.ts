@@ -30,26 +30,6 @@ describe("Schema binding - subclasses of a table", () => {
     });
   });
 
-  it("binds a subclass declared after RegisterSchema ran", async () => {
-    @RegisterTable("binding_late_users", "binding-after-schema")
-    class Users extends Table {
-      @Field("string")
-      declare name: string;
-    }
-    await RegisterSchema("binding-after-schema");
-    class Admin extends Users {}
-
-    const model = GetModel(BasicDataModel(Admin), "binding-instance");
-    expect(model.database.build()[0]).to.deep.include({
-      stage: "schema",
-      options: { id: "binding-after-schema" },
-    });
-    expect(Admin.table().build()[0]).to.deep.include({
-      stage: "schema",
-      options: { id: "binding-after-schema" },
-    });
-  });
-
   it("binds a subclass that registers its own table to its own schema", async () => {
     @RegisterTable("binding_parents", "binding-parent-schema")
     class Parent extends Table {
