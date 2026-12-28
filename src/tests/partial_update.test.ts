@@ -12,6 +12,7 @@ import { Field, Table } from "../table";
 
 const SCHEMA_ID = "partial-update-schema";
 const SECRET_KEY = "0123456789abcdef0123456789abcdef";
+const OVERLAP_ROUNDS = 20;
 
 @RegisterTable("partial_update_notes", SCHEMA_ID)
 class Note extends Table.with(EncryptionModifier) {
@@ -160,6 +161,31 @@ describe("Integration - partial update", () => {
     const log = await model.get(id);
     expect(log?.name).to.equal("Second");
     expect(log?.secret).to.equal("kept");
+  });
+
+  it("keeps both values of two overlapping updates", async () => {
+    const instance = await schemaInstance();
+    const notes = new NoteModel(instance);
+    const accounts = new AccountModel(instance);
+
+    for (let round = 0; round < OVERLAP_ROUNDS; round++) {
+      const [noteId] = await notes.insert({ secret: "a", other: "a" });
+      const [accountId] = await accounts.insert({ name: "Ann" });
+
+      await Promise.all([
+        notes.update(noteId, { secret: "b" }),
+        notes.update(noteId, { other: "c" }),
+        accounts.update(accountId, { pin: "1234" }),
+        accounts.update(accountId, { token: "abc" }),
+      ]);
+
+      const note = await notes.get(noteId);
+      const account = await accounts.get(accountId);
+      if (!account) throw new Error("Updated account not found");
+      expect([note?.secret, note?.other]).to.deep.equal(["b", "c"]);
+      expect(account.testHash("pin", "1234")).to.equal(true);
+      expect(account.testHash("token", "abc")).to.equal(true);
+    }
   });
 
   it("updates no row for an id the table does not hold", async () => {
