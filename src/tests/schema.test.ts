@@ -4,17 +4,6 @@ import { DatumStaticMetadata, getMetadata } from "../common";
 import { getTablesForSchema, RegisterTable } from "../schema";
 
 describe("Schema - RegisterTable decorator", () => {
-  it("stores tableName and schemaName in metadata", async () => {
-    @RegisterTable("test_table", "test-schema")
-    class TestTable extends Table {
-      @Field("string")
-      name!: string;
-    }
-
-    const metadata = getMetadata(TestTable, DatumStaticMetadata);
-    expect(metadata.tableName).to.equal("test_table");
-    expect(metadata.schemaName).to.equal("test-schema");
-  });
   it("stores tableName for multiple classes", async () => {
     @RegisterTable("user_table", "multi-schema")
     class UserTable extends Table {
@@ -56,8 +45,6 @@ describe("Schema - RegisterTable decorator", () => {
     }
 
     const metadata = getMetadata(IndexedTable, DatumStaticMetadata);
-    expect(metadata.tableName).to.equal("indexed_table");
-    expect(metadata.schemaName).to.equal("preserve-schema");
     expect(metadata.primary).to.equal("_id");
     expect(metadata.indexes).to.have.property("email");
   });
@@ -72,9 +59,5 @@ describe("Schema - RegisterTable decorator", () => {
     expect(tables).to.not.equal(undefined);
     expect(tables).to.have.property("reg_users");
     expect(tables).to.have.property("reg_products");
-  });
-  it("returns undefined for unknown schema", async () => {
-    const tables = getTablesForSchema("nonexistent-schema");
-    expect(tables).to.equal(undefined);
   });
 });

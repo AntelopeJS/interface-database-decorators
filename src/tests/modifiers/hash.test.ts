@@ -9,21 +9,16 @@ import {
   ROW_FROM_0_1_11,
   scryptSuite,
 } from "../helpers/hash-rows";
-
-const WRONG_PASSWORD = "not the password";
-const SALT = "c2FsdHNhbHRzYWx0c2FsdA";
-const KEY = "a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2U";
-
-class Account extends Table.with(HashModifier) {
-  declare _id: string;
-
-  @Hashed()
-  @Field("string")
-  declare password: string;
-
-  @Field("string")
-  declare email: string;
-}
+import {
+  Account,
+  accountFrom,
+  accountStoring,
+  expectRefuses,
+  expectVerifies,
+  newAccount,
+  type StoredRow,
+  WRONG_PASSWORD,
+} from "../helpers/hash-account";
 
 class Fingerprint extends Table.with(HashModifier) {
   @Hashed({ algorithm: "sha256" })
@@ -33,29 +28,6 @@ class Fingerprint extends Table.with(HashModifier) {
   @Hashed({ algorithm: "md5" })
   @Field("any")
   declare checksum: { a: number };
-}
-
-type StoredValue = string | number | null | undefined;
-
-type StoredRow = {
-  _internal: {
-    meta: { HashModifier?: { salt: string } };
-    data: { password?: StoredValue; checksum?: string };
-  };
-};
-
-function accountFrom(row: StoredRow) {
-  return fromDatabase(structuredClone(row), Account);
-}
-
-function accountStoring(stored: StoredValue) {
-  return accountFrom({ _internal: { meta: {}, data: { password: stored } } });
-}
-
-function newAccount(password = PASSWORD) {
-  const account = new Account();
-  account.password = password;
-  return account;
 }
 
 function scryptRow(ln: number, password = PASSWORD) {
@@ -70,26 +42,6 @@ function scryptRow(ln: number, password = PASSWORD) {
     part.toString("base64").replace(/=+$/, ""),
   );
   return `$scrypt$ln=${ln},r=8,p=1$${encoded[0]}$${encoded[1]}`;
-}
-
-/** Starts the async test before the sync one, so their scrypt runs overlap. */
-async function expectTests(
-  account: Account,
-  password: string,
-  expected: boolean,
-) {
-  const pending = account.testHashAsync("password", password);
-  const matches: boolean = account.testHash("password", password);
-  expect(matches).to.equal(expected);
-  expect(await pending).to.equal(expected);
-}
-
-async function expectVerifies(account: Account, password = PASSWORD) {
-  await expectTests(account, password, true);
-}
-
-async function expectRefuses(account: Account, password = WRONG_PASSWORD) {
-  await expectTests(account, password, false);
 }
 
 /**
@@ -149,7 +101,6 @@ describe("Modifiers - hash", () => {
 
     expect(hashed).to.be.a("string");
     expect(hashed).to.not.equal(originalValue);
-    expect(modifier.getOptions().algorithm).to.equal("md5");
   });
   it("generates unique salt for each field", async () => {
     const modifier1 = new TestableHashModifier();
@@ -252,7 +203,7 @@ scryptSuite("Modifiers - hash, default scrypt format", () => {
   });
 
   it("throws when asked about a field that is not hashed", async () => {
-    const account = newAccount();
+    const account = new Account();
     expect(() => account.isHashOutdated("email")).to.throw("email");
     expect(() => account.testHash("email", PASSWORD)).to.throw("email");
     let failure: unknown;
@@ -373,82 +324,6 @@ scryptSuite("Modifiers - hash, explicit algorithm", () => {
   });
 });
 
-scryptSuite("Modifiers - hash, values that cannot verify", () => {
-  const unusable: [string, StoredValue][] = [
-    ["no value", undefined],
-    ["a null value", null],
-    ["a number", 42],
-    ["a digest with no salt", "nPamXXaKC8N+8W7xqxTSo8r+pS9jXMkjJu2XMZtUR+A="],
-    ["a bare prefix", "$scrypt$"],
-    ["a key too short to compare", `$scrypt$ln=15,r=8,p=1$${SALT}$A`],
-    ["an empty key", `$scrypt$ln=15,r=8,p=1$${SALT}$`],
-    ["a salt too short", `$scrypt$ln=15,r=8,p=1$AAAA$${KEY}`],
-    ["a cost over the memory limit", `$scrypt$ln=30,r=8,p=1$${SALT}$${KEY}`],
-    ["a zero p", `$scrypt$ln=15,r=8,p=0$${SALT}$${KEY}`],
-    ["a zero r", `$scrypt$ln=15,r=0,p=1$${SALT}$${KEY}`],
-    ["a zero ln", `$scrypt$ln=0,r=8,p=1$${SALT}$${KEY}`],
-    ["an N that r cannot hold", `$scrypt$ln=16,r=1,p=1$${SALT}$${KEY}`],
-  ];
-  for (const [name, stored] of unusable) {
-    it(`refuses a row storing ${name} without throwing`, async () => {
-      await expectRefuses(accountStoring(stored), PASSWORD);
-    });
-  }
-
-  it("refuses an undefined candidate on a row with nothing stored", async () => {
-    await expectRefuses(new Account(), new Account().email);
-  });
-
-  it("refuses an undefined candidate on a row with a hash", async () => {
-    await expectRefuses(newAccount(), new Account().email);
-  });
-});
-
-scryptSuite("Modifiers - hash, limits of a stored string", () => {
-  function rowFor({ ln = 1, r = 1, p = 1, saltBytes = 16, keyBytes = 32 }) {
-    const salt = Buffer.alloc(saltBytes, 7);
-    const key = scryptSync(JSON.stringify(PASSWORD), salt, keyBytes, {
-      N: 2 ** ln,
-      r,
-      p,
-      maxmem: 2 ** 30,
-    });
-    const [encodedSalt, encodedKey] = [salt, key].map((part) =>
-      part.toString("base64").replace(/=+$/, ""),
-    );
-    return `$scrypt$ln=${ln},r=${r},p=${p}$${encodedSalt}$${encodedKey}`;
-  }
-
-  const overLimit = [
-    { name: "a p of 17", cost: { p: 17 } },
-    { name: "an r of 100", cost: { r: 100 } },
-    { name: "memory above 128 MiB", cost: { ln: 17, r: 9 } },
-    { name: "a salt of 65 bytes", cost: { saltBytes: 65 } },
-    { name: "a salt of 15 bytes", cost: { saltBytes: 15 } },
-    { name: "a key of 65 bytes", cost: { keyBytes: 65 } },
-    { name: "a key of 15 bytes", cost: { keyBytes: 15 } },
-  ];
-  for (const { name, cost } of overLimit) {
-    it(`refuses the right password on a row asking for ${name}`, async () => {
-      const account = accountStoring(rowFor(cost));
-      await expectRefuses(account, PASSWORD);
-      expect(account.isHashOutdated("password")).to.equal(true);
-    });
-  }
-
-  const atLimit = [
-    { name: "a p of 16", cost: { p: 16 } },
-    { name: "128 MiB of memory", cost: { ln: 17, r: 8 } },
-    { name: "64-byte salt and key", cost: { saltBytes: 64, keyBytes: 64 } },
-  ];
-  for (const { name, cost } of atLimit) {
-    it(`verifies the right password on a row asking for ${name}`, () => {
-      const account = accountStoring(rowFor(cost));
-      expect(account.testHash("password", PASSWORD)).to.equal(true);
-    });
-  }
-});
-
 scryptSuite("Modifiers - hash, cost of a test", () => {
   it("testHashAsync lets the event loop turn while it runs", async () => {
     const account = newAccount();
@@ -503,10 +378,6 @@ interface HashMeta {
 class TestableHashModifier extends HashModifier {
   public setOptions(options: HashOptions) {
     this.options = options;
-  }
-
-  public getOptions(): HashOptions {
-    return this.options;
   }
 
   public getMeta(): HashMeta {

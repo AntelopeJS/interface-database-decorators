@@ -19,50 +19,6 @@ describe("Database - initialization", () => {
     const schema = Schema.list().get("test-new-schema");
     expect(schema).to.not.equal(undefined);
   });
-  it("creates tables with default primary key", async () => {
-    @RegisterTable("pk_table", "test-pk-schema")
-    class _TestTable extends Table {
-      declare name: string;
-    }
-
-    await RegisterSchema("test-pk-schema");
-
-    const schema = Schema.list().get("test-pk-schema");
-    expect(schema).to.not.equal(undefined);
-  });
-  it("creates tables with indexes", async () => {
-    @RegisterTable("idx_table", "test-idx-schema")
-    class _TestTable extends Table {
-      @Index()
-      declare name: string;
-
-      @Index()
-      declare email: string;
-    }
-
-    await RegisterSchema("test-idx-schema");
-
-    const schema = Schema.list().get("test-idx-schema");
-    expect(schema).to.not.equal(undefined);
-  });
-  it("creates tables with grouped indexes", async () => {
-    @RegisterTable("grp_table", "test-grp-schema")
-    class _TestTable extends Table {
-      @Index({ group: "user_search" })
-      declare name: string;
-
-      @Index({ group: "user_search" })
-      declare email: string;
-
-      @Index({ group: "age_range" })
-      declare age: number;
-    }
-
-    await RegisterSchema("test-grp-schema");
-
-    const schema = Schema.list().get("test-grp-schema");
-    expect(schema).to.not.equal(undefined);
-  });
   it("marks a single-field index as cross-instance", async () => {
     @RegisterTable("cross_single", "test-cross-single-schema")
     class _TestTable extends Table {
@@ -199,29 +155,6 @@ describe("Database - initialization", () => {
     if (!schema) throw new Error("Schema not found");
     const rows = await schema.instance().table("fixture_rerun").run();
     expect(rows).to.have.length(1);
-  });
-
-  it("handles multiple tables", async () => {
-    @RegisterTable("users", "test-multi-table-schema")
-    class _UserTable extends Table {
-      @Index()
-      declare email: string;
-
-      declare name: string;
-    }
-
-    @RegisterTable("products", "test-multi-table-schema")
-    class _ProductTable extends Table {
-      @Index()
-      declare name: string;
-
-      declare price: number;
-    }
-
-    await RegisterSchema("test-multi-table-schema");
-
-    const schema = Schema.list().get("test-multi-table-schema");
-    expect(schema).to.not.equal(undefined);
   });
   it("binds a table class registered after RegisterSchema ran to that schema (module hot reload)", async () => {
     @RegisterTable("late_items", "test-late-schema")

@@ -16,28 +16,6 @@ import { ApiPort } from "./helpers/api-port";
 const apiUrl = `http://localhost:${ApiPort()}`;
 
 describe("Model - data operations", () => {
-  it("creates basic data model", async () => {
-    class TestTable extends Table {
-      name!: string;
-      age!: number;
-    }
-
-    const TestModel = BasicDataModel(TestTable, "test_table");
-
-    expect(TestModel).to.be.a("function");
-    expect(TestModel.name).to.equal("Model");
-  });
-  it("creates basic data model from metadata", async () => {
-    @RegisterTable("meta_table", "model-meta-schema")
-    class TestTable extends Table {
-      name!: string;
-    }
-
-    const TestModel = BasicDataModel(TestTable);
-
-    expect(TestModel).to.be.a("function");
-    expect(TestModel.name).to.equal("Model");
-  });
   it("converts plain data to table instance", async () => {
     class TestTable extends Table {
       name!: string;

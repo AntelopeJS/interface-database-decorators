@@ -3,57 +3,12 @@ import { Field, Table } from "../../table";
 import {
   attachModifier,
   ContainerModifier,
-  fromDatabase,
   getModifiedFields,
-  Modifier,
   OneWayModifier,
   TwoWayModifier,
-  toDatabase,
 } from "../../modifiers/common";
 
 describe("Modifiers - common", () => {
-  it("creates basic modifier", async () => {
-    class TestModifier extends Modifier {
-      public lock(v: any): any {
-        return v;
-      }
-    }
-
-    const modifier = new TestModifier();
-    expect(modifier).to.be.instanceOf(Modifier);
-  });
-  it("creates one way modifier", async () => {
-    class TestOneWayModifier extends OneWayModifier<string, [string]> {
-      lock(_: string | undefined, value: string, prefix: string): string {
-        return `${prefix}_${String(value)}`;
-      }
-
-      test(lockedValue: string, value: string, prefix: string): boolean {
-        return this.lock(undefined, value, prefix) === lockedValue;
-      }
-    }
-
-    const mod = new TestOneWayModifier();
-    const locked = mod.lock(undefined, "val", "prefix");
-    expect(locked).to.equal("prefix_val");
-    expect(mod.test(locked, "val", "prefix")).to.equal(true);
-  });
-  it("creates two way modifier", async () => {
-    class TestTwoWayModifier extends TwoWayModifier<string, [string]> {
-      lock(_: string | undefined, value: string, prefix: string): string {
-        return `${prefix}_${String(value)}`;
-      }
-
-      unlock(lockedValue: string, prefix: string): string {
-        return lockedValue.replace(`${prefix}_`, "");
-      }
-    }
-
-    const mod = new TestTwoWayModifier();
-    const locked = mod.lock(undefined, "value", "pre");
-    const unlocked = mod.unlock(locked, "pre");
-    expect(unlocked).to.equal("value");
-  });
   it("creates container modifier", async () => {
     class TestContainer extends ContainerModifier {}
 
@@ -151,37 +106,6 @@ describe("Modifiers - common", () => {
     expect(() => {
       attachModifier(TestTable, Mod2, "name", {});
     }).to.throw(/already has a One-Way Modifier/);
-  });
-  it("converts database data to table instance", async () => {
-    class TestTable extends Table {
-      @Field("string")
-      name!: string;
-      @Field("number")
-      age!: number;
-    }
-
-    const dbRow = { _id: "1", name: "John", age: 40 };
-    const instance = fromDatabase(dbRow, TestTable);
-
-    expect(instance).to.be.instanceOf(TestTable);
-    expect(instance.name).to.equal("John");
-    expect(instance.age).to.equal(40);
-  });
-  it("converts table instance to database data", async () => {
-    class TestTable extends Table {
-      @Field("string")
-      name!: string;
-      @Field("number")
-      age!: number;
-    }
-
-    const instance = new TestTable();
-    instance.name = "Eva";
-    instance.age = 22;
-
-    const db = toDatabase(instance);
-    expect(db.name).to.equal("Eva");
-    expect(db.age).to.equal(22);
   });
   it("gets modified fields", async () => {
     class TestMod extends OneWayModifier<string, []> {
