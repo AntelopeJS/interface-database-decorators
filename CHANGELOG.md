@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.7.1
+
+[compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.7.0...v0.7.1)
+
+### 🩹 Fixes
+
+- **modifiers:** Add no empty _internal to a row built from a table instance ([#217](https://github.com/AntelopeJS/interface-database-decorators/pull/217))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.7.0
 
 [compare changes](https://github.com/AntelopeJS/interface-database-decorators/compare/v0.6.1...v0.7.0)
