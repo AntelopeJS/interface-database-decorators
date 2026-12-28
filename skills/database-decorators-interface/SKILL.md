@@ -146,7 +146,7 @@ class Chef extends Table.with(
   `{ partial: true }` semantics.
 - Overlapping plain-data updates of different modified fields each keep their value, and the last write wins on the same field. Saving a table instance writes back every modified field it holds, so patch only the fields you change when requests can overlap.
 - `update(obj)` without an explicit id takes an object typed with the primary key `_id`, and asserts at run time that it carries it.
-- A row has three forms. `fromPlainData` reads a `PlainData<T>` (every field optional, a localized field possibly one text per locale), `toPlainData` gives a `PlainRow<T>`, and `toDatabase` gives a `StoredRow<T>`, its modified fields locked in `_internal`. `fromDatabase` takes the row the database answered, unchecked.
+- A row has three forms. `fromPlainData` reads a `PlainData<T>` (every field optional, a localized field possibly one text per locale), `toPlainData` gives a `PlainRow<T>`, and `toDatabase` gives a `StoredRow<T>`, its modified fields locked in `_internal`. `fromDatabase` takes the row the database answered, unchecked. `fromPlainData`, `insert` and `update` leave out the keys `__proto__`, `constructor` and `_internal` of plain data, so a spread `{ ...row }` loses its modified fields: pass the instance itself.
 - Indexes are scoped to the schema instance. Add `@Index({ crossInstance: true })` only for indexes also queried
   across all instances (`CROSS_INSTANCE`); it never changes results, only speed. On a group, one member setting it
   applies it to the whole group.

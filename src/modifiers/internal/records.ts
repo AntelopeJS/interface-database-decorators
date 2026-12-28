@@ -1,7 +1,11 @@
 /** @internal @packageDocumentation */
 import type { WriteValue } from "@antelopejs/interface-database/common";
 
-import type { Constructible, DatumStaticMetadata } from "../../common";
+import type {
+  Constructible,
+  DatumStaticMetadata,
+  PlainData,
+} from "../../common";
 import { isTwoWay } from "./kinds";
 import type {
   Modifier,
@@ -71,6 +75,19 @@ export function assertModifiableField(
       `Cannot add Modifier ${modifierId} on ${tableName}.${String(field)}: ${reason}.`,
     );
   }
+}
+
+/**
+ * The keys plain data never assigns: the two that locate the table class of an
+ * instance, which runs no modifier without it, and the locked values.
+ */
+const RESERVED_KEYS = new Set(["__proto__", "constructor", "_internal"]);
+
+/** The fields a table instance takes from plain data: all but the reserved keys. */
+export function assignableFields<T extends object>(plainData: PlainData<T>) {
+  return Object.fromEntries(
+    Object.entries(plainData).filter(([key]) => !RESERVED_KEYS.has(key)),
+  );
 }
 
 export function fieldsByKey(meta: ModifiersStaticMetadata): {
