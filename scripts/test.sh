@@ -10,7 +10,7 @@ hash=() upgrade=() others=()
 while IFS= read -r file; do
   case "$file" in
     */hash.test.js) hash+=(-f "$file") ;;
-    */hash_*.test.js) upgrade+=(-f "$file") ;;
+    */hash_upgrade.test.js | */hash_null.test.js) upgrade+=(-f "$file") ;;
     *) others+=(-f "$file") ;;
   esac
 done < <(find dist/tests -name '*.test.js' | sort)
