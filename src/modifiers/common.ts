@@ -18,6 +18,7 @@ import {
   isWriteOnly,
   methodNamesOf,
   prototypeOf,
+  withPrototypeOf,
 } from "./internal/kinds";
 import {
   assertModifiableField,
@@ -35,6 +36,7 @@ import {
   type ModifierState,
   newModifiedField,
   NO_VALUE,
+  ownInternal,
   unlockArgsOf,
   withRef,
 } from "./internal/records";
@@ -231,25 +233,13 @@ function fieldNamesOf<T extends { constructor: Function }>(object: T) {
 export function fromPlainData<T extends object>(
   rawObject: PlainData<T>,
   TableClass: Constructible<T>,
-  stored = rawObject instanceof TableClass ? getInternal(rawObject) : undefined,
+  stored = rawObject instanceof TableClass ? ownInternal(rawObject) : undefined,
 ): T {
   const instance = withPrototypeOf({}, TableClass);
   if (stored) Object.assign(instance, { _internal: stored });
   Object.assign(instance, assignableFields(rawObject));
   triggerEvent(instance, "fromPlainData", rawObject);
   return instance;
-}
-
-/** `fields` turned into an instance of `TableClass` without running its constructor. */
-function withPrototypeOf<I extends object>(
-  fields: Partial<I>,
-  TableClass: Constructible<I>,
-): I {
-  Object.setPrototypeOf(fields, prototypeOf(TableClass));
-  if (!(fields instanceof TableClass)) {
-    throw new TypeError(`${TableClass.name} does not recognize its instances`);
-  }
-  return fields;
 }
 
 /**

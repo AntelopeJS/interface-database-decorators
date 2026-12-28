@@ -87,6 +87,18 @@ export function prototypeOf(target: Constructible): object {
   return prototype;
 }
 
+/** `fields` turned into an instance of `TableClass` without running its constructor. */
+export function withPrototypeOf<I extends object>(
+  fields: Partial<I>,
+  TableClass: Constructible<I>,
+): I {
+  Object.setPrototypeOf(fields, prototypeOf(TableClass));
+  if (!(fields instanceof TableClass)) {
+    throw new TypeError(`${TableClass.name} does not recognize its instances`);
+  }
+  return fields;
+}
+
 /** Whether `candidate` is the class `base` or a class extending it. */
 export function isSameOrSubclass<Base extends Constructible>(
   candidate: Constructible,
