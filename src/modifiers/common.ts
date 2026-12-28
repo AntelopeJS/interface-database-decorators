@@ -231,7 +231,10 @@ function fieldNamesOf<T extends { constructor: Function }>(object: T) {
 export function fromPlainData<T extends object>(
   rawObject: PlainData<T>,
   TableClass: Constructible<T>,
-  stored = rawObject instanceof TableClass ? getInternal(rawObject) : undefined,
+  stored = rawObject instanceof TableClass &&
+  Object.hasOwn(rawObject, "_internal")
+    ? getInternal(rawObject)
+    : undefined,
 ): T {
   const instance = withPrototypeOf({}, TableClass);
   if (stored) Object.assign(instance, { _internal: stored });

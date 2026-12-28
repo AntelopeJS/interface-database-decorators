@@ -148,6 +148,15 @@ describe("Plain data - the stored form of the modified fields", () => {
     expect(account?.testHash("password", "pw")).to.equal(true);
   });
 
+  it("is not added to a row built from a table instance without one", () => {
+    const account = fromPlainData({ name: "Ann" }, Account);
+
+    expect(toDatabase(fromPlainData(account, Account))).to.not.have.property(
+      "_internal",
+    );
+    expect(account).to.not.have.property("_internal");
+  });
+
   it("is kept from a table instance", () => {
     const account = new Account();
     account.password = "pw";
