@@ -2,7 +2,11 @@ import assert from "node:assert";
 import { isDeepStrictEqual } from "node:util";
 import type * as DatabaseDev from "@antelopejs/interface-database";
 import type { FieldType } from "@antelopejs/interface-database/schema";
-import { type InstanceId, Schema } from "@antelopejs/interface-database";
+import {
+  type InstanceId,
+  Schema,
+  ValueProxy,
+} from "@antelopejs/interface-database";
 import {
   type RequestContext,
   SetParameterProvider,
@@ -26,6 +30,7 @@ import {
   eventsByKey,
   type InternalRecord,
   isEmptyInternal,
+  type ModifierState,
 } from "./modifiers/internal/records";
 import {
   type Constructible,
@@ -282,22 +287,20 @@ export function BasicDataModel<T extends object>(
       }
       const id = parsed.id ?? parsed.data[primaryKey];
       assert(id !== undefined, "Missing primary key in object update.");
-      const stored = await storedInternal(
-        dataType,
-        this.table,
-        id,
-        parsed.data,
-      );
-      const instance = Model.fromPlainData(
-        stored
-          ? Object.assign({ _internal: structuredClone(stored) }, parsed.data)
-          : parsed.data,
-      );
-      triggerEvent(instance, "update");
-      return this.table
-        .get(id)
-        .update(withoutSameInternal(toDatabase(instance), stored))
-        .run();
+      const lockedOnto = (stored?: InternalRecord) => {
+        const instance = Model.fromPlainData(
+          stored
+            ? Object.assign({ _internal: structuredClone(stored) }, parsed.data)
+            : parsed.data,
+        );
+        triggerEvent(instance, "update");
+        return withoutEmptyInternal(toDatabase(instance));
+      };
+      if (!locksOntoRow(dataType, parsed.data)) {
+        return this.table.get(id).update(lockedOnto()).run();
+      }
+      const row = tableOf<InternalRow>(this.database, name).get(id);
+      return updateLocked(row, lockedOnto);
     }
 
     /**
@@ -328,15 +331,11 @@ function cacheKeyOf(instanceId: InstanceId | undefined): string | symbol {
 export type ValidateOptions = { validate?: boolean };
 
 /**
- * The modifier state the row stores, for a patch that brings none of its own and
- * sets a modified field, itself or through the `update` event: the patch locks
- * onto it, so the row keeps its other locked values and its modifier state, such
- * as a salt.
+ * Whether a patch locks onto the modifier state the row stores: it brings none
+ * of its own and sets a modified field, itself or through the `update` event.
  */
-async function storedInternal<T extends object>(
+function locksOntoRow<T extends object>(
   dataType: Constructible<T>,
-  table: DatabaseDev.Table<T>,
-  id: string,
   data: DeepPartial<T>,
 ) {
   const metadata = getMetadata(dataType, ModifiersStaticMetadata);
@@ -344,15 +343,107 @@ async function storedInternal<T extends object>(
     ...Object.keys(data),
     ...(eventsByKey(metadata).get("update") ?? []).map(([field]) => field),
   ];
-  if (
-    data instanceof dataType ||
-    Object.hasOwn(data, "_internal") ||
-    !written.some((field) => Object.hasOwn(metadata.fields, field))
-  ) {
-    return undefined;
+  return (
+    !(data instanceof dataType) &&
+    !Object.hasOwn(data, "_internal") &&
+    written.some((field) => Object.hasOwn(metadata.fields, field))
+  );
+}
+
+type InternalRow = { _internal?: InternalRecord };
+
+/** The entries of `after` that `before` does not hold as they are. */
+function changedEntries<V>(
+  after: Record<string, V>,
+  before: Record<string, V>,
+) {
+  return Object.fromEntries(
+    Object.entries(after).filter(
+      ([key, value]) =>
+        !Object.hasOwn(before, key) || !isDeepStrictEqual(value, before[key]),
+    ),
+  );
+}
+
+/**
+ * Writes a patch locked onto the modifier state the row stores, so the row
+ * keeps its other locked values and its modifier state, such as a salt. The
+ * database merges what the patch changed into what the row holds at the write,
+ * so an update of another field that lands after the read is kept.
+ *
+ * The state a row holds wins over the one a patch creates, such as a first
+ * salt. A patch that locked with a state the row did not take locks again.
+ */
+async function updateLocked(
+  row: DatabaseDev.SingleSelection<InternalRow>,
+  lockedOnto: (stored: InternalRecord) => InternalRow,
+): Promise<number> {
+  const stored = (await row.run())?._internal ?? { meta: {}, data: {} };
+  const { _internal: locked = { meta: {}, data: {} }, ...plain } =
+    lockedOnto(stored);
+  if (isDeepStrictEqual(locked, stored)) {
+    return row.update(plain).run();
   }
-  const row: StoredRow<T> | null = await table.get(id).run();
-  return row?._internal;
+  const count = await row
+    .update((current) => ({
+      ...plain,
+      _internal: mergedInternal(
+        current.key("_internal").cast<InternalRecord>(),
+        locked,
+        stored,
+      ),
+    }))
+    .run();
+  const created = Object.entries(locked.meta).filter(
+    ([id]) => !Object.hasOwn(stored.meta, id),
+  );
+  if (created.length === 0) return count;
+  const held = (await row.run())?._internal?.meta;
+  return held && created.some(([id, state]) => !holdsState(held[id], state))
+    ? updateLocked(row, lockedOnto)
+    : count;
+}
+
+/** The modifier state to write: what the row holds, with what changed from `stored` to `locked`. */
+function mergedInternal(
+  row: DatabaseDev.ValueProxy<InternalRecord>,
+  locked: InternalRecord,
+  stored: InternalRecord,
+) {
+  const meta = row.key("meta").default({}).cast<InternalRecord["meta"]>();
+  const data = row.key("data").default({}).cast<InternalRecord["data"]>();
+  const states = Object.entries(locked.meta).map(([id, state]) => [
+    id,
+    ValueProxy.constant(state)
+      .merge(meta.key(id).default({}))
+      .merge(
+        Object.hasOwn(stored.meta, id)
+          ? changedEntries(state, stored.meta[id])
+          : {},
+      ),
+  ]);
+  const values = changedEntries(locked.data, stored.data);
+  return {
+    meta: meta.merge(Object.fromEntries(states)),
+    data: Object.values(values).includes(undefined)
+      ? {
+          ...Object.fromEntries(
+            Object.keys(stored.data).map((field) => [
+              field,
+              data.key(field).default(null),
+            ]),
+          ),
+          ...values,
+        }
+      : data.merge(values),
+  };
+}
+
+/** Whether the state a row holds has every value of `state`. A database stores `undefined` as `null` or not at all. */
+function holdsState(held: ModifierState | undefined, state: ModifierState) {
+  return Object.entries(state).every(([key, value]) =>
+    isDeepStrictEqual(held?.[key] ?? null, value ?? null),
+  );
 }
 
 /** The part of a row an update without an id finds the row by. */
@@ -367,19 +458,11 @@ type ParsedUpdate<T> =
     };
 
 /**
- * Leaves out an `_internal` with nothing to write: empty, or as the row stores
- * it. The update writes that key as one value, and a modifier event creates it
- * empty: writing it would erase what the row stores there.
+ * Leaves out an empty `_internal`, as a modifier event creates it: writing it
+ * would erase what the row stores there.
  */
-function withoutSameInternal<R extends { _internal?: InternalRecord }>(
-  record: R,
-  stored: InternalRecord | undefined,
-) {
-  if (
-    record._internal &&
-    (isEmptyInternal(record._internal) ||
-      isDeepStrictEqual(record._internal, stored))
-  ) {
+function withoutEmptyInternal<R extends InternalRow>(record: R) {
+  if (record._internal && isEmptyInternal(record._internal)) {
     delete record._internal;
   }
   return record;
