@@ -12,8 +12,12 @@ import {
 } from "@antelopejs/interface-core/decorators";
 
 import { MixinSymbol, type MixinType } from "./modifiers/common";
-import { isSameOrSubclass, isString } from "./modifiers/internal/kinds";
-import { fieldTypesByKey } from "./modifiers/internal/records";
+import {
+  isSameOrSubclass,
+  isString,
+  prototypeOf,
+} from "./modifiers/internal/kinds";
+import { byKey } from "./modifiers/internal/records";
 import { type Constructible, DatumStaticMetadata, getMetadata } from "./common";
 import { boundSchema, tableOf } from "./internal/bound-schema";
 
@@ -140,18 +144,8 @@ export class Table {
         : undefined;
       return mixin?.prototype ? [mixin] : [];
     })) {
-      for (const key of Object.getOwnPropertyNames(mixin.prototype)) {
+      for (const key of Reflect.ownKeys(prototypeOf(mixin))) {
         if (key !== "constructor" && !Reflect.has(c.prototype, key)) {
-          Object.defineProperty(c.prototype, key, {
-            value: mixin.prototype[key],
-            writable: true,
-            enumerable: true,
-            configurable: true,
-          });
-        }
-      }
-      for (const key of Object.getOwnPropertySymbols(mixin.prototype)) {
-        if (!Reflect.has(c.prototype, key)) {
           Object.defineProperty(c.prototype, key, {
             value: mixin.prototype[key],
             writable: true,
@@ -246,7 +240,7 @@ export interface FieldOptions {
 export const Field = MakePropertyDecorator(
   (target, propertyKey, type: FieldType, options?: FieldOptions) => {
     const metadata = getMetadata(target.constructor, DatumStaticMetadata);
-    fieldTypesByKey(metadata)[propertyKey] = type;
+    byKey(metadata.fields)[propertyKey] = type;
     if (options?.hiddenFromAi) {
       metadata.hiddenFromAi.add(String(propertyKey));
     } else {

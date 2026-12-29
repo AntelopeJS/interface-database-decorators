@@ -26,10 +26,6 @@ export function isTwoWay(m: Modifier): m is TwoWayModifier<WriteValue, any[]> {
   return "unlock" in m;
 }
 
-export function isOnlyEvents(modifier: Modifier) {
-  return !("lock" in modifier);
-}
-
 export const ignoredEventNames = {
   constructor: true,
   lock: true,

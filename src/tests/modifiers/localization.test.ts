@@ -207,18 +207,20 @@ describe("Modifiers - localization", () => {
     expect(instance.content).to.equal("French Content");
     expect(instance.description).to.equal("English Description");
   });
-  it("refuses a text assigned to every locale at once", async () => {
+  it("refuses a non-document value assigned to every locale at once", async () => {
     class Page extends Table.with(LocalizationModifier) {
       @Localized({ fallbackLocale: "en" })
       @Field("string")
-      declare title: string;
+      declare title: string | string[] | Date;
     }
     const page = fromPlainData({}, Page).localize("en");
     page.title = "Hello";
 
-    expect(() => {
-      page.localize("*").title = "Bonjour";
-    }).to.throw(TypeError);
+    for (const value of ["Bonjour", ["Bonjour"], new Date(0)]) {
+      expect(() => {
+        page.localize("*").title = value;
+      }).to.throw(TypeError);
+    }
     const stored = fromDatabase(toDatabase(page), Page);
     expect(stored.localize("en").title).to.equal("Hello");
     expect(stored.localize("0").title).to.equal("Hello");
@@ -367,24 +369,3 @@ class TestableLocalizationModifier extends LocalizationModifier {
     this.options = options;
   }
 }
-
-describe("Modifiers - localization wildcard key", () => {
-  it("refuses a list or a date assigned to every locale at once", async () => {
-    class Page extends Table.with(LocalizationModifier) {
-      @Localized({ fallbackLocale: "en" })
-      @Field("string")
-      declare title: string | string[] | Date;
-    }
-    const page = fromPlainData({}, Page).localize("en");
-    page.title = "Hello";
-
-    expect(() => {
-      page.localize("*").title = ["Bonjour"];
-    }).to.throw(TypeError);
-    expect(() => {
-      page.localize("*").title = new Date(0);
-    }).to.throw(TypeError);
-    const stored = fromDatabase(toDatabase(page), Page);
-    expect(stored.localize("en").title).to.equal("Hello");
-  });
-});

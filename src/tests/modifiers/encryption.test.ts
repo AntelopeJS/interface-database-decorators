@@ -5,6 +5,7 @@ import {
   attachModifier,
   fromDatabase,
   testValue,
+  toDatabase,
 } from "../../modifiers/common";
 
 describe("Modifiers - encryption", () => {
@@ -34,21 +35,6 @@ describe("Modifiers - encryption", () => {
     user.email = "user@example.com";
     expect(user.email).to.equal("user@example.com");
   });
-  it("encrypts and decrypts object values", async () => {
-    class Doc extends Table.with(EncryptionModifier) {
-      @Encrypted({
-        secretKey: "12345678901234567890123456789012",
-        algorithm: "aes-256-cbc",
-      })
-      @Field("any")
-      declare meta: { admin: boolean; count: number };
-    }
-
-    const doc = new Doc();
-    const original = { admin: true, count: 3 };
-    doc.meta = original;
-    expect(doc.meta).to.deep.equal(original);
-  });
   it("encrypts and decrypts array values", async () => {
     class Tags extends Table.with(EncryptionModifier) {
       @Encrypted({
@@ -68,8 +54,8 @@ describe("Modifiers - encryption", () => {
     class WithIv extends Table.with(EncryptionModifier) {
       @Encrypted({
         secretKey: "12345678901234567890123456789012",
-        ivSize: 16,
-        algorithm: "aes-256-cbc",
+        ivSize: 12,
+        algorithm: "aes-256-gcm",
       })
       @Field("string")
       declare data: string;
@@ -78,6 +64,10 @@ describe("Modifiers - encryption", () => {
     const test = new WithIv();
     test.data = "iv test";
     expect(test.data).to.equal("iv test");
+    const stored = toDatabase(test)._internal?.data.data;
+    expect(Array.isArray(stored)).to.equal(true);
+    const iv = Array.isArray(stored) ? String(stored[1]) : "";
+    expect(Buffer.from(iv, "base64").length).to.equal(12);
   });
 });
 

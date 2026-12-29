@@ -209,42 +209,34 @@ function getIndexDefinitions(schemaId: string, tableName: string) {
 }
 
 describe("Database - fixture race", () => {
-  it("writes one row when two processes register an id-less fixture at once", async () => {
-    @Fixture(() => [{ name: "Only row" }])
-    @RegisterTable("fixture_race_no_id", "test-fixture-race-no-id")
-    class _TestTable extends Table {
-      declare name: string;
-    }
+  for (const [label, table, schemaId, row] of [
+    [
+      "writes one row when two processes register an id-less fixture at once",
+      "fixture_race_no_id",
+      "test-fixture-race-no-id",
+      { name: "Only row" },
+    ],
+    [
+      "does not fail the process that loses a fixture insert",
+      "fixture_race_id",
+      "test-fixture-race-id",
+      { _id: "only-row", name: "Only row" },
+    ],
+  ] as const) {
+    it(`${label}`, async () => {
+      @Fixture(() => [{ ...row }])
+      @RegisterTable(table, schemaId)
+      class _TestTable extends Table {
+        declare name: string;
+      }
 
-    await Promise.all([
-      RegisterSchema("test-fixture-race-no-id"),
-      RegisterSchema("test-fixture-race-no-id"),
-    ]);
+      await Promise.all([RegisterSchema(schemaId), RegisterSchema(schemaId)]);
 
-    const schema = Schema.list().get("test-fixture-race-no-id");
-    if (!schema) throw new Error("Schema not found");
-    expect(
-      await schema.instance().table("fixture_race_no_id").run(),
-    ).to.have.length(1);
-  });
-  it("does not fail the process that loses a fixture insert", async () => {
-    @Fixture(() => [{ _id: "only-row", name: "Only row" }])
-    @RegisterTable("fixture_race_id", "test-fixture-race-id")
-    class _TestTable extends Table {
-      declare name: string;
-    }
-
-    await Promise.all([
-      RegisterSchema("test-fixture-race-id"),
-      RegisterSchema("test-fixture-race-id"),
-    ]);
-
-    const schema = Schema.list().get("test-fixture-race-id");
-    if (!schema) throw new Error("Schema not found");
-    expect(
-      await schema.instance().table("fixture_race_id").run(),
-    ).to.have.length(1);
-  });
+      const schema = Schema.list().get(schemaId);
+      if (!schema) throw new Error("Schema not found");
+      expect(await schema.instance().table(table).run()).to.have.length(1);
+    });
+  }
   it("inserts its fixtures into a schema defined again under its id", async () => {
     @Fixture(() => [{ _id: "kept-row", name: "Kept row" }])
     @RegisterTable("fixture_redefined", "test-fixture-redefined")

@@ -113,72 +113,61 @@ describe("Model - data operations", () => {
     expect(instance2).to.be.instanceOf(TestModel);
     expect(cross).to.be.instanceOf(TestModel);
   });
-  it("handles model with string instance id", async () => {
-    @RegisterTable("static_table", "model-static-schema")
-    class TestTable extends Table {
-      name!: string;
-    }
-    const TestModel = BasicDataModel(TestTable, "static_table");
-    await RegisterSchema("model-static-schema");
-    class _TestService extends Controller("/staticmodel") {
-      @Model(TestModel, "test-static-model-db")
-      model!: InstanceType<typeof TestModel>;
-
-      @Get("/")
-      callback() {
-        expect("model" in this).to.equal(true);
-        expect(this.model).to.be.instanceOf(TestModel);
+  for (const [label, kind, route, url, instanceId] of [
+    [
+      "string",
+      "static",
+      "/staticmodel",
+      "/staticmodel",
+      "test-static-model-db",
+    ],
+    [
+      "callback",
+      "dynamic",
+      "/dynamicmodel/:database",
+      "/dynamicmodel/test-dynamic-model-db",
+      (ctx: RequestContext) => ctx.routeParameters.database,
+    ],
+  ] as const) {
+    it(`handles model with ${label} instance id`, async () => {
+      @RegisterTable(`${kind}_table`, `model-${kind}-schema`)
+      class TestTable extends Table {
+        name!: string;
       }
-    }
+      const TestModel = BasicDataModel(TestTable, `${kind}_table`);
+      await RegisterSchema(`model-${kind}-schema`);
+      class _TestService extends Controller(route) {
+        @Model(TestModel, instanceId)
+        model!: InstanceType<typeof TestModel>;
 
-    const res = await fetch(`${apiUrl}/staticmodel`);
-    expect(res.status, res.statusText).to.equal(200);
-  });
-  it("handles model with callback instance id", async () => {
-    @RegisterTable("dynamic_table", "model-dynamic-schema")
-    class TestTable extends Table {
-      name!: string;
-    }
-    const TestModel = BasicDataModel(TestTable, "dynamic_table");
-    await RegisterSchema("model-dynamic-schema");
-    class _TestService extends Controller("/dynamicmodel/:database") {
-      @Model(TestModel, (ctx: RequestContext) => ctx.routeParameters.database)
-      model!: InstanceType<typeof TestModel>;
-
-      @Get("/")
-      callback() {
-        expect("model" in this).to.equal(true);
-        expect(this.model).to.be.instanceOf(TestModel);
+        @Get("/")
+        callback() {
+          expect("model" in this).to.equal(true);
+          expect(this.model).to.be.instanceOf(TestModel);
+        }
       }
-    }
 
-    const res = await fetch(`${apiUrl}/dynamicmodel/test-dynamic-model-db`);
-    expect(res.status, res.statusText).to.equal(200);
-  });
+      const res = await fetch(`${apiUrl}${url}`);
+      expect(res.status, res.statusText).to.equal(200);
+    });
+  }
 });
 
 describe("Model - validate", () => {
+  class Person extends Table {
+    @Field(asFieldType(stringCodec))
+    declare name: string;
+    @Field(asFieldType(numberCodec))
+    declare age: number;
+  }
+
   it("returns ok for valid input", () => {
-    @RegisterTable("v_ok", "model-validate-schema")
-    class _T extends Table {
-      @Field(asFieldType(stringCodec))
-      declare name: string;
-      @Field(asFieldType(numberCodec))
-      declare age: number;
-    }
-    const TM = BasicDataModel(_T, "v_ok");
+    const TM = BasicDataModel(Person, "v_ok");
     const result = TM.validate({ name: "Alice", age: 30 });
     expect(result.ok).to.equal(true);
   });
   it("returns errors for invalid input", () => {
-    @RegisterTable("v_err", "model-validate-schema")
-    class _T extends Table {
-      @Field(asFieldType(stringCodec))
-      declare name: string;
-      @Field(asFieldType(numberCodec))
-      declare age: number;
-    }
-    const TM = BasicDataModel(_T, "v_err");
+    const TM = BasicDataModel(Person, "v_err");
     const result = TM.validate({ name: 42, age: "old" });
     expect(result.ok).to.equal(false);
     if (result.ok) throw new Error("expected failure branch");
@@ -207,40 +196,19 @@ describe("Model - validate", () => {
     expect(TM.validate({ name: "n", age: "bad" }).ok).to.equal(false);
   });
   it("rejects partial input by default", () => {
-    @RegisterTable("v_partial_strict", "model-validate-schema")
-    class _T extends Table {
-      @Field(asFieldType(stringCodec))
-      declare name: string;
-      @Field(asFieldType(numberCodec))
-      declare age: number;
-    }
-    const TM = BasicDataModel(_T, "v_partial_strict");
+    const TM = BasicDataModel(Person, "v_partial_strict");
     const result = TM.validate({ name: "Alice" });
     expect(result.ok).to.equal(false);
     if (result.ok) throw new Error("expected failure branch");
     expect(result.errors.map((e) => e.field)).to.deep.equal(["age"]);
   });
   it("accepts partial input with partial:true", () => {
-    @RegisterTable("v_partial_accept", "model-validate-schema")
-    class _T extends Table {
-      @Field(asFieldType(stringCodec))
-      declare name: string;
-      @Field(asFieldType(numberCodec))
-      declare age: number;
-    }
-    const TM = BasicDataModel(_T, "v_partial_accept");
+    const TM = BasicDataModel(Person, "v_partial_accept");
     expect(TM.validate({ name: "Alice" }, { partial: true }).ok).to.equal(true);
     expect(TM.validate({}, { partial: true }).ok).to.equal(true);
   });
   it("still rejects present-but-invalid fields in partial mode", () => {
-    @RegisterTable("v_partial_check", "model-validate-schema")
-    class _T extends Table {
-      @Field(asFieldType(stringCodec))
-      declare name: string;
-      @Field(asFieldType(numberCodec))
-      declare age: number;
-    }
-    const TM = BasicDataModel(_T, "v_partial_check");
+    const TM = BasicDataModel(Person, "v_partial_check");
     const result = TM.validate({ age: "old" }, { partial: true });
     expect(result.ok).to.equal(false);
     if (result.ok) throw new Error("expected failure branch");

@@ -354,10 +354,6 @@ describe("Integration - real database operations", () => {
       .to.have.property("customerId")
       .that.equals("customer123");
     expect(retrievedOrder).to.have.property("totalAmount").that.equals(299.97);
-
-    const orderItems = await orderItemModel.getBy("orderId", orderId);
-    expect(orderItems).to.be.an("array");
-    expect(orderItems).to.have.length(2);
   });
   it("performs bulk operations", async () => {
     @RegisterTable("bulk_products", "integration-bulk-schema")

@@ -13,7 +13,6 @@ import {
   isEventHandler,
   isLocking,
   isObjectLike,
-  isOnlyEvents,
   isTwoWay,
   isWriteOnly,
   methodNamesOf,
@@ -23,11 +22,9 @@ import {
 import {
   assertModifiableField,
   assignableFields,
+  byKey,
   copyModifierLists,
-  dataByKey,
   eventsByKey,
-  fieldsByKey,
-  floatingByKey,
   floatingOf,
   getInternal,
   type InternalHolder,
@@ -127,7 +124,7 @@ export class ModifiersDynamicMetadata {
   }
 
   canGet(field: PropertyKey) {
-    const list = fieldsByKey(this.staticMeta)[field];
+    const list = byKey(this.staticMeta.fields)[field];
     const lastModifier = list[list.length - 1].modifier;
     const readsAsStored =
       "autolock" in lastModifier && Boolean(lastModifier.autolock);
@@ -152,13 +149,13 @@ export class ModifiersDynamicMetadata {
    */
   get(field: PropertyKey, internal: InternalRecord): WriteValue {
     if (Object.hasOwn(this.floating, field)) {
-      return floatingByKey(this)[field];
+      return byKey(this.floating)[field];
     }
     if (!this.canGet(field)) {
       return;
     }
-    const list = fieldsByKey(this.staticMeta)[field];
-    const stored = dataByKey(internal)[field];
+    const list = byKey(this.staticMeta.fields)[field];
+    const stored = internal.data[field];
     let value = stored;
     for (const { id, modifier, metaRef } of list) {
       if (isTwoWay(modifier) && !NO_VALUE.has(value)) {
@@ -177,7 +174,7 @@ export class ModifiersDynamicMetadata {
   }
 
   canSet(field: PropertyKey) {
-    const list = fieldsByKey(this.staticMeta)[field];
+    const list = byKey(this.staticMeta.fields)[field];
     return !list.some(
       ({ id, modifier }) =>
         !("autolock" in modifier && modifier.autolock) &&
@@ -188,10 +185,10 @@ export class ModifiersDynamicMetadata {
 
   set(field: PropertyKey, internal: InternalRecord, value: WriteValue) {
     if (!this.canSet(field)) {
-      floatingByKey(this)[field] = value;
+      byKey(this.floating)[field] = value;
       return;
     }
-    const list = fieldsByKey(this.staticMeta)[field];
+    const list = byKey(this.staticMeta.fields)[field];
     const locked = lockedValues(this, internal, field);
     for (let i = list.length - 1; i >= 0; --i) {
       const { id, modifier, metaRef } = list[i];
@@ -205,8 +202,8 @@ export class ModifiersDynamicMetadata {
         );
       }
     }
-    dataByKey(internal)[field] = value;
-    delete floatingByKey(this)[field];
+    internal.data[field] = value;
+    delete byKey(this.floating)[field];
   }
 }
 
@@ -338,10 +335,10 @@ export function attachModifier<M extends Constructible<Modifier>>(
 
   const metaTable = getMetadata(TableClass, ModifiersStaticMetadata);
 
-  if (!isOnlyEvents(entry.modifier)) {
+  if (isLocking(entry.modifier)) {
     assertModifiableField(TableClass.name, entry.id, field);
     if (Object.hasOwn(metaTable.fields, field)) {
-      const list = fieldsByKey(metaTable)[field];
+      const list = byKey(metaTable.fields)[field];
       const last = list[list.length - 1];
       const oneWay = isWriteOnly(entry.modifier);
       if (isWriteOnly(last.modifier)) {
@@ -358,7 +355,7 @@ export function attachModifier<M extends Constructible<Modifier>>(
         list.splice(oneWay ? list.length : list.length - 1, 0, entry);
       }
     } else {
-      fieldsByKey(metaTable)[field] = [entry];
+      byKey(metaTable.fields)[field] = [entry];
       Object.defineProperty(TableClass.prototype, field, {
         get: function (this: InternalHolder) {
           return dynamicMetadataOf(this).get(field, getInternal(this));
@@ -400,7 +397,7 @@ function fieldsModifiedBy<T extends { constructor: Function }>(
 ): Array<keyof T> {
   const metaTable = getMetadata(object.constructor, ModifiersStaticMetadata);
   return (fields ?? fieldNamesOf(object)).filter((field) =>
-    fieldsByKey(metaTable)[field]?.find(({ id }) => id === modifierClass.name),
+    byKey(metaTable.fields)[field]?.find(({ id }) => id === modifierClass.name),
   );
 }
 
@@ -468,7 +465,7 @@ export function unlockrequest<T extends {}, K extends keyof T>(
   const meta = stored.key("_internal").key("meta");
   const metaTable = getMetadata(table, ModifiersStaticMetadata);
   const name = String(field);
-  const unlocked = fieldsByKey(metaTable)[field]?.reduce<
+  const unlocked = byKey(metaTable.fields)[field]?.reduce<
     DatabaseDev.ValueProxy<WriteValue>
   >(
     (data, { id, modifier }) =>
@@ -503,7 +500,7 @@ export function lock<
     const isHidden =
       !Object.hasOwn(meta.floating, field) &&
       !meta.canGet(field) &&
-      dataByKey(getInternal(object))[field] !== undefined;
+      getInternal(object).data[field] !== undefined;
     unlockArgsOf(meta, field)[Modifier.name] = args;
     if (!isHidden) object[field] = val;
   }
@@ -524,7 +521,7 @@ export function testValue<
   K extends keyof T,
 >(object: T, field: K, value: T[K] & WriteValue): boolean {
   const meta = dynamicMetadataOf(object);
-  const list = fieldsByKey(meta.staticMeta)[field];
+  const list = byKey(meta.staticMeta.fields)[field];
   if (list === undefined) {
     return object[field] === value;
   }
@@ -548,7 +545,9 @@ function testOneWay(
   field: PropertyKey,
   value: WriteValue,
 ): boolean {
-  const { id, modifier, metaRef } = lastOf(fieldsByKey(meta.staticMeta)[field]);
+  const { id, modifier, metaRef } = lastOf(
+    byKey(meta.staticMeta.fields)[field],
+  );
   const locked = lastOf(lockedValues(meta, internal, field));
   return (
     isWriteOnly(modifier) &&
