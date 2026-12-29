@@ -136,31 +136,26 @@ scryptSuite("Integration - upgrade of stored hashes", () => {
     ["from 0.1.11", storedRowFrom0_1_11],
     ["current", storedCurrentRow],
   ] as const) {
-    it(`a partial update of another field keeps the hash of a ${kind} row`, async () => {
-      const id = await store();
-      const stored = (await reload(id)).password;
+    for (const [updateKind, rename] of [
+      ["partial", (row: Account) => model.update(row._id, { name: "Renamed" })],
+      [
+        "whole-row",
+        (row: Account) => model.update(Object.assign(row, { name: "Renamed" })),
+      ],
+    ] as const) {
+      it(`a ${updateKind} update of another field keeps the hash of a ${kind} row`, async () => {
+        const id = await store();
+        const account = await reload(id);
+        const stored = account.password;
 
-      await model.update(id, { name: "Renamed" });
+        await rename(account);
 
-      const after = await reload(id);
-      expect(after.name).to.equal("Renamed");
-      expect(after.password).to.equal(stored);
-      await expectVerifies(after);
-    });
-
-    it(`a whole-row update of another field keeps the hash of a ${kind} row`, async () => {
-      const id = await store();
-      const account = await reload(id);
-      const stored = account.password;
-
-      account.name = "Renamed";
-      await model.update(account);
-
-      const after = await reload(id);
-      expect(after.name).to.equal("Renamed");
-      expect(after.password).to.equal(stored);
-      await expectVerifies(after);
-    });
+        const after = await reload(id);
+        expect(after.name).to.equal("Renamed");
+        expect(after.password).to.equal(stored);
+        await expectVerifies(after);
+      });
+    }
 
     it(`lock() then a whole-row update keeps the hash of a ${kind} row`, async () => {
       const id = await store();

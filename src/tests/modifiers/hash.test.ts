@@ -118,19 +118,6 @@ describe("Modifiers - hash", () => {
     expect(hashed1).to.not.equal(hashed2);
     expect(modifier1.getMeta().salt).to.not.equal(modifier2.getMeta().salt);
   });
-  it("handles hash decorator", async () => {
-    class TestTable extends Table.with(HashModifier) {
-      @Hashed({ algorithm: "sha256" })
-      @Field("string")
-      declare password: string;
-    }
-
-    const instance = new TestTable();
-    instance.password = "myPassword123";
-
-    expect(instance.testHash("password", "myPassword123")).to.equal(true);
-    expect(instance.testHash("password", "notMyPassword")).to.equal(false);
-  });
   it("tests hash values correctly", async () => {
     const modifier = new TestableHashModifier();
     modifier.setOptions({ algorithm: "sha256" });

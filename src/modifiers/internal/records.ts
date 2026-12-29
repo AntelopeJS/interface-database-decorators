@@ -1,11 +1,7 @@
 /** @internal @packageDocumentation */
 import type { WriteValue } from "@antelopejs/interface-database/common";
 
-import type {
-  Constructible,
-  DatumStaticMetadata,
-  PlainData,
-} from "../../common";
+import type { Constructible, PlainData } from "../../common";
 import { isTwoWay } from "./kinds";
 import type {
   Modifier,
@@ -96,10 +92,10 @@ export function assignableFields<T extends object>(plainData: PlainData<T>) {
   );
 }
 
-export function fieldsByKey(meta: ModifiersStaticMetadata): {
-  [field: PropertyKey]: ModifiedFieldList;
+export function byKey<V>(record: Record<string, V>): {
+  [field: PropertyKey]: V;
 } {
-  return meta.fields;
+  return record;
 }
 
 export function eventsByKey(
@@ -130,30 +126,12 @@ export function unlockArgsOf(
   return byKey[field];
 }
 
-export function fieldTypesByKey(meta: DatumStaticMetadata): {
-  [field: PropertyKey]: DatumStaticMetadata["fields"][string];
-} {
-  return meta.fields;
-}
-
 export function floatingOf<V>(
   meta: { floating: Record<string, V> },
   field: PropertyKey,
 ): V | undefined {
   const byKey: { [field: PropertyKey]: V } = meta.floating;
   return Object.hasOwn(byKey, field) ? byKey[field] : undefined;
-}
-
-export function floatingByKey<V>(meta: { floating: Record<string, V> }): {
-  [field: PropertyKey]: V;
-} {
-  return meta.floating;
-}
-
-export function dataByKey<V>(internal: { data: Record<string, V> }): {
-  [field: PropertyKey]: V;
-} {
-  return internal.data;
 }
 
 /** A field entry for a new `Modifier`, whose `meta` reads and writes the record its `metaRef` points at. */
@@ -211,8 +189,8 @@ export function lockedValues(
   internal: InternalRecord,
   field: PropertyKey,
 ): WriteValue[] {
-  const outer = fieldsByKey(meta.staticMeta)[field].slice(0, -1);
-  const locked = [dataByKey(internal)[field]];
+  const outer = byKey(meta.staticMeta.fields)[field].slice(0, -1);
+  const locked = [byKey(internal.data)[field]];
   for (const [i, { id, modifier, metaRef }] of outer.entries()) {
     const value = locked[i];
     locked.push(
@@ -238,7 +216,7 @@ export function copyModifierLists(
   copy: ModifiersStaticMetadata,
   parent: ModifiersStaticMetadata,
 ): ModifiersStaticMetadata {
-  const fields = fieldsByKey(parent);
+  const fields = byKey(parent.fields);
   copy.fields = Object.fromEntries(
     listsCopied(Reflect.ownKeys(fields).map((field) => [field, fields[field]])),
   );

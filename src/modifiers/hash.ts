@@ -21,12 +21,7 @@ import {
   ModifiersStaticMetadata,
   OneWayModifier,
 } from "./common";
-import {
-  fieldsByKey,
-  getInternal,
-  lockedValues,
-  withRef,
-} from "./internal/records";
+import { byKey, getInternal, lockedValues, withRef } from "./internal/records";
 import { isString } from "./internal/kinds";
 
 type Options = {
@@ -201,7 +196,7 @@ function withHashedField<R>(
   use: (modifier: HashModifier, stored: string, alone: boolean) => R,
 ) {
   const metaTable = getMetadata(row.constructor, ModifiersStaticMetadata);
-  const list = fieldsByKey(metaTable)[field];
+  const list = byKey(metaTable.fields)[field];
   const entry = list?.find(({ modifier }) => IsHashModifier(modifier));
   if (!entry || !IsHashModifier(entry.modifier)) {
     throw new Error(`Field ${String(field)} is not hashed`);
